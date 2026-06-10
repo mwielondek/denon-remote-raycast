@@ -30,7 +30,7 @@ Raycast extension for controlling a Denon DRA-N5 over the local network.
 
 ## Discovery
 
-The Discover command tries SSDP/UPnP first. If that does not find a device, it falls back to Bonjour/mDNS and looks for Denon-like AirPlay or RAOP services.
+The Discover command tries SSDP/UPnP first. If that does not find a device, it falls back to Bonjour/mDNS and looks for Denon-like AirPlay or RAOP services. It shows the discovered host or IP address so you can paste it into the Host preference if needed.
 
 If discovery does not find the DRA-N5, enter the IP address manually in Raycast preferences and use the regular control commands.
 

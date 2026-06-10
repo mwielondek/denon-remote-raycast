@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { discoverDenonDevices, DiscoveryCandidate } from "./lib/discovery";
 
 function candidateSubtitle(candidate: DiscoveryCandidate): string {
-  return [candidate.manufacturer, candidate.modelName, candidate.source].filter(Boolean).join(" • ");
+  const sourceLabel = candidate.source === "ssdp" ? "SSDP" : "Bonjour";
+  return [candidate.manufacturer, candidate.modelName, sourceLabel].filter(Boolean).join(" • ");
 }
 
 export default function Command() {
@@ -44,13 +45,13 @@ export default function Command() {
           actions={
             <ActionPanel>
               <Action
-                title="Copy IP Address"
+                title="Copy Host or IP Address"
                 icon={Icon.Clipboard}
                 onAction={async () => {
                   await Clipboard.copy(candidate.host);
                   await showToast({
                     style: Toast.Style.Success,
-                    title: "Copied Denon IP address",
+                    title: "Copied Denon address",
                     message: candidate.host,
                   });
                 }}

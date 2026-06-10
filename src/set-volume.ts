@@ -10,7 +10,13 @@ interface Arguments {
 export default async function Command(props: LaunchProps<{ arguments: Arguments }>) {
   try {
     const preferences = await getControlPreferences();
-    const level = Number(props.arguments.level.trim());
+    const input = props.arguments.level.trim();
+
+    if (!input) {
+      throw new Error("Volume must be a whole number from 0 to 60");
+    }
+
+    const level = Number(input);
 
     if (!Number.isInteger(level)) {
       throw new Error("Volume must be a whole number from 0 to 60");
