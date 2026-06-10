@@ -23,6 +23,23 @@ async function startServer(
   return { host: "127.0.0.1", port: address.port };
 }
 
+async function startConnectionServer(
+  onConnection: (socket: net.Socket) => void,
+): Promise<{ host: string; port: number }> {
+  const server = net.createServer(onConnection);
+
+  servers.push(server);
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+
+  if (!address || typeof address === "string") {
+    throw new Error("Test server did not expose a TCP port");
+  }
+
+  return { host: "127.0.0.1", port: address.port };
+}
+
 afterEach(async () => {
   await Promise.all(
     servers.splice(0).map(
@@ -134,5 +151,45 @@ describe("queryStatus", () => {
       volume: 9,
       muted: false,
     });
+  });
+
+  it("retries once when the first status connection closes before responding", async () => {
+    let connectionCount = 0;
+    const endpoint = await startConnectionServer((socket) => {
+      connectionCount += 1;
+
+      if (connectionCount === 1) {
+        socket.destroy();
+        return;
+      }
+
+      socket.on("data", (buffer) => {
+        const data = buffer.toString("ascii");
+
+        if (data === "PW?\r") {
+          socket.write("PWON\r");
+          return;
+        }
+
+        if (data === "MV?\r") {
+          socket.write("MV09\r");
+          return;
+        }
+
+        if (data === "MU?\r") {
+          socket.write("MUOFF\r");
+          socket.end();
+        }
+      });
+    });
+
+    await expect(
+      queryStatus({ ...endpoint, timeoutMs: 1000 }),
+    ).resolves.toEqual({
+      power: "on",
+      volume: 9,
+      muted: false,
+    });
+    expect(connectionCount).toBe(2);
   });
 });

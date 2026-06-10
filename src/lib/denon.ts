@@ -15,6 +15,8 @@ export interface DenonEndpoint {
   timeoutMs: number;
 }
 
+const STATUS_QUERY_RETRY_DELAY_MS = 150;
+
 export async function sendCommand(
   endpoint: DenonEndpoint,
   command: DenonCommand,
@@ -40,11 +42,8 @@ function findLastResponseWithPrefix(
 export async function queryStatus(
   endpoint: DenonEndpoint,
 ): Promise<DenonStatus> {
-  const responses = await sendCommands(endpoint, [
-    DENON_COMMANDS.queryPower,
-    DENON_COMMANDS.queryVolume,
-    DENON_COMMANDS.queryMute,
-  ]);
+  const responses = await queryStatusResponses(endpoint);
+
   const powerResponse = findLastResponseWithPrefix(responses, "PW");
   const volumeResponse = findLastResponseWithPrefix(responses, "MV");
   const muteResponse = findLastResponseWithPrefix(responses, "MU");
@@ -54,6 +53,31 @@ export async function queryStatus(
     volume: parseVolumeStatus(volumeResponse ?? ""),
     muted: parseMuteStatus(muteResponse ?? ""),
   };
+}
+
+async function queryStatusResponses(
+  endpoint: DenonEndpoint,
+): Promise<string[]> {
+  try {
+    return await sendStatusQueryCommands(endpoint);
+  } catch {
+    await delay(STATUS_QUERY_RETRY_DELAY_MS);
+    return sendStatusQueryCommands(endpoint);
+  }
+}
+
+function sendStatusQueryCommands(endpoint: DenonEndpoint): Promise<string[]> {
+  return sendCommands(endpoint, [
+    DENON_COMMANDS.queryPower,
+    DENON_COMMANDS.queryVolume,
+    DENON_COMMANDS.queryMute,
+  ]);
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
 }
 
 export function sendCommands(
