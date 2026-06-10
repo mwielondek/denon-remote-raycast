@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatSetVolumeCommand, parseMuteStatus, parsePowerStatus, parseVolumeStatus } from "../src/lib/format";
+import {
+  formatSetVolumeCommand,
+  parseMuteStatus,
+  parsePowerStatus,
+  parseSetVolumeInput,
+  parseVolumeStatus,
+} from "../src/lib/format";
 
 describe("formatSetVolumeCommand", () => {
   it("formats one-digit volume with a leading zero", () => {
@@ -20,6 +26,20 @@ describe("formatSetVolumeCommand", () => {
 
   it("rejects values above the configured safety maximum", () => {
     expect(() => formatSetVolumeCommand(26, 25)).toThrow("Volume 26 is above your safety maximum of 25");
+  });
+});
+
+describe("parseSetVolumeInput", () => {
+  it("parses plain decimal whole numbers", () => {
+    expect(parseSetVolumeInput(" 05 ")).toBe(5);
+  });
+
+  it("rejects scientific notation", () => {
+    expect(() => parseSetVolumeInput("1e1")).toThrow("Volume must be a whole number from 0 to 60");
+  });
+
+  it("rejects hexadecimal notation", () => {
+    expect(() => parseSetVolumeInput("0x10")).toThrow("Volume must be a whole number from 0 to 60");
   });
 });
 

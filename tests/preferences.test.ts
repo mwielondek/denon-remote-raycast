@@ -32,7 +32,21 @@ describe("parseControlPreferences", () => {
   });
 
   it("rejects invalid port values", () => {
-    expect(() => parseControlPreferences({ host: "192.168.1.32", port: "abc" })).toThrow("Port must be a number");
+    expect(() => parseControlPreferences({ host: "192.168.1.32", port: "abc" })).toThrow(
+      "Port must be a decimal whole number",
+    );
+  });
+
+  it("rejects non-decimal numeric port values", () => {
+    expect(() => parseControlPreferences({ host: "192.168.1.32", port: "0x17" })).toThrow(
+      "Port must be a decimal whole number",
+    );
+  });
+
+  it("rejects scientific notation for numeric preferences", () => {
+    expect(() => parseControlPreferences({ host: "192.168.1.32", timeoutMs: "1e3" })).toThrow(
+      "Timeout must be a decimal whole number",
+    );
   });
 
   it("rejects invalid maximum volume values", () => {

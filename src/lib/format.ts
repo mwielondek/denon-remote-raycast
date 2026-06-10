@@ -24,6 +24,16 @@ export function withCarriageReturn(command: DenonCommand): string {
   return `${command}\r`;
 }
 
+export function parseSetVolumeInput(input: string): number {
+  const normalizedInput = input.trim();
+
+  if (!/^\d+$/.test(normalizedInput)) {
+    throw new Error("Volume must be a whole number from 0 to 60");
+  }
+
+  return Number(normalizedInput);
+}
+
 export function formatSetVolumeCommand(level: number, maxSetVolume: number): DenonCommand {
   if (!Number.isInteger(level)) {
     throw new Error("Volume must be a whole number");

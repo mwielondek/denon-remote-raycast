@@ -14,6 +14,11 @@ export interface ControlPreferences {
 
 function parseIntegerPreference(name: string, value: string | undefined, defaultValue: number): number {
   const effectiveValue = value?.trim() ? value.trim() : String(defaultValue);
+
+  if (!/^\d+$/.test(effectiveValue)) {
+    throw new Error(`${name} must be a decimal whole number`);
+  }
+
   const parsed = Number(effectiveValue);
 
   if (!Number.isInteger(parsed)) {
