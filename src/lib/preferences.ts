@@ -12,7 +12,11 @@ export interface ControlPreferences {
   maxSetVolume: number;
 }
 
-function parseIntegerPreference(name: string, value: string | undefined, defaultValue: number): number {
+function parseIntegerPreference(
+  name: string,
+  value: string | undefined,
+  defaultValue: number,
+): number {
   const effectiveValue = value?.trim() ? value.trim() : String(defaultValue);
 
   if (!/^\d+$/.test(effectiveValue)) {
@@ -28,7 +32,9 @@ function parseIntegerPreference(name: string, value: string | undefined, default
   return parsed;
 }
 
-export function parseControlPreferences(raw: RawControlPreferences): ControlPreferences {
+export function parseControlPreferences(
+  raw: RawControlPreferences,
+): ControlPreferences {
   const host = raw.host?.trim();
 
   if (!host) {
@@ -37,7 +43,11 @@ export function parseControlPreferences(raw: RawControlPreferences): ControlPref
 
   const port = parseIntegerPreference("Port", raw.port, 23);
   const timeoutMs = parseIntegerPreference("Timeout", raw.timeoutMs, 1500);
-  const maxSetVolume = parseIntegerPreference("Maximum Set Volume", raw.maxSetVolume, 25);
+  const maxSetVolume = parseIntegerPreference(
+    "Maximum Set Volume",
+    raw.maxSetVolume,
+    25,
+  );
 
   if (port < 1 || port > 65535) {
     throw new Error("Port must be between 1 and 65535");

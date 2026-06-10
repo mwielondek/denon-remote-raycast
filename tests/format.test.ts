@@ -17,15 +17,21 @@ describe("formatSetVolumeCommand", () => {
   });
 
   it("rejects values below the Denon range", () => {
-    expect(() => formatSetVolumeCommand(-1, 25)).toThrow("Volume must be between 0 and 60");
+    expect(() => formatSetVolumeCommand(-1, 25)).toThrow(
+      "Volume must be between 0 and 60",
+    );
   });
 
   it("rejects values above the Denon range", () => {
-    expect(() => formatSetVolumeCommand(61, 61)).toThrow("Volume must be between 0 and 60");
+    expect(() => formatSetVolumeCommand(61, 61)).toThrow(
+      "Volume must be between 0 and 60",
+    );
   });
 
   it("rejects values above the configured safety maximum", () => {
-    expect(() => formatSetVolumeCommand(26, 25)).toThrow("Volume 26 is above your safety maximum of 25");
+    expect(() => formatSetVolumeCommand(26, 25)).toThrow(
+      "Volume 26 is above your safety maximum of 25",
+    );
   });
 });
 
@@ -35,11 +41,15 @@ describe("parseSetVolumeInput", () => {
   });
 
   it("rejects scientific notation", () => {
-    expect(() => parseSetVolumeInput("1e1")).toThrow("Volume must be a whole number from 0 to 60");
+    expect(() => parseSetVolumeInput("1e1")).toThrow(
+      "Volume must be a whole number from 0 to 60",
+    );
   });
 
   it("rejects hexadecimal notation", () => {
-    expect(() => parseSetVolumeInput("0x10")).toThrow("Volume must be a whole number from 0 to 60");
+    expect(() => parseSetVolumeInput("0x10")).toThrow(
+      "Volume must be a whole number from 0 to 60",
+    );
   });
 });
 

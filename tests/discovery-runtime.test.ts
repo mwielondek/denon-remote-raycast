@@ -41,14 +41,16 @@ function mockBonjour(serviceName: string) {
   const Bonjour = vi.fn(function () {
     return {
       destroy,
-      find: vi.fn((_options: { type: string }, callback: (service: unknown) => void) => {
-        callback({
-          name: serviceName,
-          host: `${serviceName.toLowerCase().replaceAll(" ", "-")}.local`,
-          addresses: ["192.168.1.33"],
-          type: "raop",
-        });
-      }),
+      find: vi.fn(
+        (_options: { type: string }, callback: (service: unknown) => void) => {
+          callback({
+            name: serviceName,
+            host: `${serviceName.toLowerCase().replaceAll(" ", "-")}.local`,
+            addresses: ["192.168.1.33"],
+            type: "raop",
+          });
+        },
+      ),
     };
   });
 
@@ -98,10 +100,15 @@ describe("discoverDenonDevices", () => {
       setTimeout(() => socket.emit("message", Buffer.from(ssdpResponse)), 0);
     });
     mockBonjour("Denon AirPlay");
-    vi.stubGlobal("fetch", vi.fn(async () => ({ text: async () => descriptionXml })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ text: async () => descriptionXml })),
+    );
 
     const discovery = await import("../src/lib/discovery");
-    const candidates = await (discovery.discoverDenonDevices as (timeoutMs?: number) => Promise<unknown>)(5);
+    const candidates = await (
+      discovery.discoverDenonDevices as (timeoutMs?: number) => Promise<unknown>
+    )(5);
 
     expect(candidates).toEqual([
       {

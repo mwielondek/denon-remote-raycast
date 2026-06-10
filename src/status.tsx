@@ -4,7 +4,10 @@ import { queryStatus } from "./lib/denon";
 import { DenonStatus } from "./lib/format";
 import { getControlPreferences } from "./lib/preferences";
 
-function renderStatus(status: DenonStatus | null, error: string | null): string {
+function renderStatus(
+  status: DenonStatus | null,
+  error: string | null,
+): string {
   if (error) {
     return `# Denon DRA-N5 Status\n\nCould not read status.\n\n${error}`;
   }
@@ -32,9 +35,14 @@ export default function Command() {
         setError(null);
         setStatus(await queryStatus(await getControlPreferences()));
       } catch (caught) {
-        const message = caught instanceof Error ? caught.message : "Unknown error";
+        const message =
+          caught instanceof Error ? caught.message : "Unknown error";
         setError(message);
-        await showToast({ style: Toast.Style.Failure, title: "Could not read Denon status", message });
+        await showToast({
+          style: Toast.Style.Failure,
+          title: "Could not read Denon status",
+          message,
+        });
       }
     }
 

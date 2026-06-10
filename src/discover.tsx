@@ -1,10 +1,20 @@
-import { Action, ActionPanel, Clipboard, Icon, List, showToast, Toast } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Clipboard,
+  Icon,
+  List,
+  showToast,
+  Toast,
+} from "@raycast/api";
 import { useEffect, useState } from "react";
 import { discoverDenonDevices, DiscoveryCandidate } from "./lib/discovery";
 
 function candidateSubtitle(candidate: DiscoveryCandidate): string {
   const sourceLabel = candidate.source === "ssdp" ? "SSDP" : "Bonjour";
-  return [candidate.manufacturer, candidate.modelName, sourceLabel].filter(Boolean).join(" • ");
+  return [candidate.manufacturer, candidate.modelName, sourceLabel]
+    .filter(Boolean)
+    .join(" • ");
 }
 
 export default function Command() {
@@ -18,9 +28,14 @@ export default function Command() {
         setError(null);
         setItems(await discoverDenonDevices());
       } catch (caught) {
-        const message = caught instanceof Error ? caught.message : "Unknown error";
+        const message =
+          caught instanceof Error ? caught.message : "Unknown error";
         setError(message);
-        await showToast({ style: Toast.Style.Failure, title: "Could not discover Denon devices", message });
+        await showToast({
+          style: Toast.Style.Failure,
+          title: "Could not discover Denon devices",
+          message,
+        });
       } finally {
         setLoading(false);
       }
@@ -30,10 +45,22 @@ export default function Command() {
   }, []);
 
   return (
-    <List isLoading={loading} searchBarPlaceholder="Search discovered Denon devices">
-      {error ? <List.EmptyView title="Discovery failed" description={error} icon={Icon.ExclamationMark} /> : null}
+    <List
+      isLoading={loading}
+      searchBarPlaceholder="Search discovered Denon devices"
+    >
+      {error ? (
+        <List.EmptyView
+          title="Discovery failed"
+          description={error}
+          icon={Icon.ExclamationMark}
+        />
+      ) : null}
       {!error && items.length === 0 && !loading ? (
-        <List.EmptyView title="No Denon devices found" description="Try again or use the manual host preference." />
+        <List.EmptyView
+          title="No Denon devices found"
+          description="Try again or use the manual host preference."
+        />
       ) : null}
       {items.map((candidate) => (
         <List.Item

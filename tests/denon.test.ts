@@ -4,7 +4,9 @@ import { queryStatus, sendCommand, sendCommands } from "../src/lib/denon";
 
 const servers: net.Server[] = [];
 
-async function startServer(onData: (socket: net.Socket, data: string) => void): Promise<{ host: string; port: number }> {
+async function startServer(
+  onData: (socket: net.Socket, data: string) => void,
+): Promise<{ host: string; port: number }> {
   const server = net.createServer((socket) => {
     socket.on("data", (buffer) => onData(socket, buffer.toString("ascii")));
   });
@@ -40,15 +42,17 @@ describe("sendCommand", () => {
       socket.end();
     });
 
-    await expect(sendCommand({ ...endpoint, timeoutMs: 1000 }, "MVUP")).resolves.toEqual(["MVUP"]);
+    await expect(
+      sendCommand({ ...endpoint, timeoutMs: 1000 }, "MVUP"),
+    ).resolves.toEqual(["MVUP"]);
   });
 
   it("times out when the receiver does not respond", async () => {
     const endpoint = await startServer(() => undefined);
 
-    await expect(sendCommand({ ...endpoint, timeoutMs: 50 }, "MVUP")).rejects.toThrow(
-      "Timed out connecting to Denon DRA-N5",
-    );
+    await expect(
+      sendCommand({ ...endpoint, timeoutMs: 50 }, "MVUP"),
+    ).rejects.toThrow("Timed out connecting to Denon DRA-N5");
   });
 });
 
@@ -64,11 +68,9 @@ describe("sendCommands", () => {
       }
     });
 
-    await expect(sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?", "MV?", "MU?"])).resolves.toEqual([
-      "PW?",
-      "MV?",
-      "MU?",
-    ]);
+    await expect(
+      sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?", "MV?", "MU?"]),
+    ).resolves.toEqual(["PW?", "MV?", "MU?"]);
     expect(received).toEqual(["PW?\r", "MV?\r", "MU?\r"]);
   });
 
@@ -89,7 +91,9 @@ describe("sendCommands", () => {
       }
     });
 
-    await expect(sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?", "MV?"])).resolves.toEqual(["PWON", "MV05"]);
+    await expect(
+      sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?", "MV?"]),
+    ).resolves.toEqual(["PWON", "MV05"]);
     expect(received).toEqual(["PW?\r", "MV?\r"]);
   });
 
@@ -98,9 +102,9 @@ describe("sendCommands", () => {
       socket.end();
     });
 
-    await expect(sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?"])).rejects.toThrow(
-      "Connection closed before Denon DRA-N5 responded",
-    );
+    await expect(
+      sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?"]),
+    ).rejects.toThrow("Connection closed before Denon DRA-N5 responded");
   });
 });
 
@@ -123,7 +127,9 @@ describe("queryStatus", () => {
       }
     });
 
-    await expect(queryStatus({ ...endpoint, timeoutMs: 1000 })).resolves.toEqual({
+    await expect(
+      queryStatus({ ...endpoint, timeoutMs: 1000 }),
+    ).resolves.toEqual({
       power: "on",
       volume: 9,
       muted: false,

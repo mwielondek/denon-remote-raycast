@@ -7,13 +7,18 @@ interface Arguments {
   level: string;
 }
 
-export default async function Command(props: LaunchProps<{ arguments: Arguments }>) {
+export default async function Command(
+  props: LaunchProps<{ arguments: Arguments }>,
+) {
   try {
     const preferences = await getControlPreferences();
     const level = parseSetVolumeInput(props.arguments.level);
     const command = formatSetVolumeCommand(level, preferences.maxSetVolume);
     await sendCommand(preferences, command);
-    await showToast({ style: Toast.Style.Success, title: `Denon volume set to ${level}` });
+    await showToast({
+      style: Toast.Style.Success,
+      title: `Denon volume set to ${level}`,
+    });
   } catch (error) {
     await showToast({
       style: Toast.Style.Failure,

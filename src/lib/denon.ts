@@ -15,19 +15,30 @@ export interface DenonEndpoint {
   timeoutMs: number;
 }
 
-export async function sendCommand(endpoint: DenonEndpoint, command: DenonCommand): Promise<string[]> {
+export async function sendCommand(
+  endpoint: DenonEndpoint,
+  command: DenonCommand,
+): Promise<string[]> {
   return sendCommands(endpoint, [command]);
 }
 
-export async function queryStatus(endpoint: DenonEndpoint): Promise<DenonStatus> {
+export async function queryStatus(
+  endpoint: DenonEndpoint,
+): Promise<DenonStatus> {
   const responses = await sendCommands(endpoint, [
     DENON_COMMANDS.queryPower,
     DENON_COMMANDS.queryVolume,
     DENON_COMMANDS.queryMute,
   ]);
-  const powerResponse = responses.findLast((response) => response.toUpperCase().startsWith("PW"));
-  const volumeResponse = responses.findLast((response) => response.toUpperCase().startsWith("MV"));
-  const muteResponse = responses.findLast((response) => response.toUpperCase().startsWith("MU"));
+  const powerResponse = responses.findLast((response) =>
+    response.toUpperCase().startsWith("PW"),
+  );
+  const volumeResponse = responses.findLast((response) =>
+    response.toUpperCase().startsWith("MV"),
+  );
+  const muteResponse = responses.findLast((response) =>
+    response.toUpperCase().startsWith("MU"),
+  );
 
   return {
     power: parsePowerStatus(powerResponse ?? ""),
@@ -36,7 +47,10 @@ export async function queryStatus(endpoint: DenonEndpoint): Promise<DenonStatus>
   };
 }
 
-export function sendCommands(endpoint: DenonEndpoint, commands: DenonCommand[]): Promise<string[]> {
+export function sendCommands(
+  endpoint: DenonEndpoint,
+  commands: DenonCommand[],
+): Promise<string[]> {
   if (commands.length === 0) {
     return Promise.resolve([]);
   }
@@ -47,7 +61,10 @@ export function sendCommands(endpoint: DenonEndpoint, commands: DenonCommand[]):
     let responseBuffer = "";
     let settled = false;
 
-    const socket = net.createConnection({ host: endpoint.host, port: endpoint.port });
+    const socket = net.createConnection({
+      host: endpoint.host,
+      port: endpoint.port,
+    });
     socket.setEncoding("ascii");
     socket.setTimeout(endpoint.timeoutMs);
 
@@ -78,7 +95,10 @@ export function sendCommands(endpoint: DenonEndpoint, commands: DenonCommand[]):
       socket.write(withCarriageReturn(command));
     }
 
-    function responseMatchesCommand(response: string, command: DenonCommand): boolean {
+    function responseMatchesCommand(
+      response: string,
+      command: DenonCommand,
+    ): boolean {
       if (command.startsWith("PW")) {
         return response.startsWith("PW");
       }
@@ -104,7 +124,10 @@ export function sendCommands(endpoint: DenonEndpoint, commands: DenonCommand[]):
       responses.push(cleanedResponse);
 
       const command = commands[commandIndex];
-      if (command && responseMatchesCommand(cleanedResponse.toUpperCase(), command)) {
+      if (
+        command &&
+        responseMatchesCommand(cleanedResponse.toUpperCase(), command)
+      ) {
         commandIndex += 1;
       }
     }

@@ -3,7 +3,7 @@
   "name": "denon-dra-n5-remote",
   "title": "Denon DRA-N5 Remote",
   "description": "Control a Denon DRA-N5 over the local network.",
-  "icon": "assets/extension-icon.png",
+  "icon": "extension-icon.png",
   "author": "milosz",
   "license": "MIT",
   "categories": [
@@ -13,7 +13,7 @@
   "commands": [
     {
       "name": "power-on",
-      "title": "Power On",
+      "title": "Power on",
       "subtitle": "Denon DRA-N5",
       "description": "Turn on the Denon DRA-N5.",
       "mode": "no-view"
@@ -27,7 +27,7 @@
     },
     {
       "name": "volume-up",
-      "title": "Volume Up",
+      "title": "Volume up",
       "subtitle": "Denon DRA-N5",
       "description": "Increase the Denon DRA-N5 volume.",
       "mode": "no-view"
@@ -56,14 +56,14 @@
     },
     {
       "name": "mute-on",
-      "title": "Mute On",
+      "title": "Mute on",
       "subtitle": "Denon DRA-N5",
       "description": "Mute the Denon DRA-N5.",
       "mode": "no-view"
     },
     {
       "name": "mute-off",
-      "title": "Mute Off",
+      "title": "Mute off",
       "subtitle": "Denon DRA-N5",
       "description": "Unmute the Denon DRA-N5.",
       "mode": "no-view"

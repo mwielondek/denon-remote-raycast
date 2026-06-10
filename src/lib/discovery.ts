@@ -18,7 +18,10 @@ export interface BonjourServiceLike {
 }
 
 function pickIpv4Address(addresses: string[] | undefined): string | null {
-  return addresses?.find((address) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(address)) ?? null;
+  return (
+    addresses?.find((address) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(address)) ??
+    null
+  );
 }
 
 function getXmlTagValue(xml: string, tagName: string): string {
@@ -31,7 +34,10 @@ export function extractSsdpLocation(response: string): string | null {
   return match?.[1]?.trim() ?? null;
 }
 
-export function parseDeviceDescription(location: string, xml: string): DiscoveryCandidate {
+export function parseDeviceDescription(
+  location: string,
+  xml: string,
+): DiscoveryCandidate {
   const url = new URL(location);
 
   return {
@@ -44,11 +50,22 @@ export function parseDeviceDescription(location: string, xml: string): Discovery
 }
 
 export function isLikelyDenonDevice(candidate: DiscoveryCandidate): boolean {
-  const haystack = [candidate.name, candidate.manufacturer, candidate.modelName, candidate.host].join(" ").toLowerCase();
-  return ["denon", "dra-n5", "rcd-n8", "ceol", "marantz"].some((term) => haystack.includes(term));
+  const haystack = [
+    candidate.name,
+    candidate.manufacturer,
+    candidate.modelName,
+    candidate.host,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return ["denon", "dra-n5", "rcd-n8", "ceol", "marantz"].some((term) =>
+    haystack.includes(term),
+  );
 }
 
-export function mapBonjourServiceToCandidate(service: BonjourServiceLike): DiscoveryCandidate {
+export function mapBonjourServiceToCandidate(
+  service: BonjourServiceLike,
+): DiscoveryCandidate {
   return {
     name: service.name,
     manufacturer: "unknown",
@@ -58,7 +75,9 @@ export function mapBonjourServiceToCandidate(service: BonjourServiceLike): Disco
   };
 }
 
-function dedupeCandidates(candidates: DiscoveryCandidate[]): DiscoveryCandidate[] {
+function dedupeCandidates(
+  candidates: DiscoveryCandidate[],
+): DiscoveryCandidate[] {
   const seen = new Set<string>();
   return candidates.filter((candidate) => {
     const key = `${candidate.host}:${candidate.name}`;
@@ -71,7 +90,9 @@ function dedupeCandidates(candidates: DiscoveryCandidate[]): DiscoveryCandidate[
   });
 }
 
-export async function discoverViaSsdp(timeoutMs = 2500): Promise<DiscoveryCandidate[]> {
+export async function discoverViaSsdp(
+  timeoutMs = 2500,
+): Promise<DiscoveryCandidate[]> {
   const socket = dgram.createSocket("udp4");
   const candidates: DiscoveryCandidate[] = [];
   const seenLocations = new Set<string>();
@@ -125,15 +146,17 @@ export async function discoverViaSsdp(timeoutMs = 2500): Promise<DiscoveryCandid
       socket.setMulticastTTL(2);
 
       socket.send(
-        Buffer.from([
-          "M-SEARCH * HTTP/1.1",
-          "HOST: 239.255.255.250:1900",
-          'MAN: "ssdp:discover"',
-          "MX: 2",
-          "ST: ssdp:all",
-          "",
-          "",
-        ].join("\r\n")),
+        Buffer.from(
+          [
+            "M-SEARCH * HTTP/1.1",
+            "HOST: 239.255.255.250:1900",
+            'MAN: "ssdp:discover"',
+            "MX: 2",
+            "ST: ssdp:all",
+            "",
+            "",
+          ].join("\r\n"),
+        ),
         1900,
         "239.255.255.250",
       );
@@ -150,13 +173,15 @@ export async function discoverViaSsdp(timeoutMs = 2500): Promise<DiscoveryCandid
   return dedupeCandidates(candidates);
 }
 
-export async function discoverViaBonjour(timeoutMs = 2500): Promise<DiscoveryCandidate[]> {
+export async function discoverViaBonjour(
+  timeoutMs = 2500,
+): Promise<DiscoveryCandidate[]> {
   const bonjour = new Bonjour();
   const candidates: DiscoveryCandidate[] = [];
   const serviceTypes = ["raop", "airplay"];
 
   await new Promise<void>((resolve) => {
-    const timer = setTimeout(() => {
+    setTimeout(() => {
       bonjour.destroy();
       resolve();
     }, timeoutMs);
@@ -175,7 +200,12 @@ export async function discoverViaBonjour(timeoutMs = 2500): Promise<DiscoveryCan
   return dedupeCandidates(candidates);
 }
 
-export async function discoverDenonDevices(timeoutMs = 2500): Promise<DiscoveryCandidate[]> {
-  const [ssdpCandidates, bonjourCandidates] = await Promise.all([discoverViaSsdp(timeoutMs), discoverViaBonjour(timeoutMs)]);
+export async function discoverDenonDevices(
+  timeoutMs = 2500,
+): Promise<DiscoveryCandidate[]> {
+  const [ssdpCandidates, bonjourCandidates] = await Promise.all([
+    discoverViaSsdp(timeoutMs),
+    discoverViaBonjour(timeoutMs),
+  ]);
   return dedupeCandidates([...ssdpCandidates, ...bonjourCandidates]);
 }

@@ -3,7 +3,10 @@ import { sendCommand } from "./denon";
 import { DenonCommand } from "./format";
 import { getControlPreferences } from "./preferences";
 
-export async function runNoViewCommand(command: DenonCommand, successTitle: string): Promise<void> {
+export async function runNoViewCommand(
+  command: DenonCommand,
+  successTitle: string,
+): Promise<void> {
   try {
     const preferences = await getControlPreferences();
     await sendCommand(preferences, command);
