@@ -11,7 +11,7 @@ Raycast extension for controlling a Denon DRA-N5 over the local network.
 
 ## Preferences
 
-- Host: IP address or hostname of the DRA-N5.
+- Host: IP address or hostname of the DRA-N5. Leave it blank while using Discover; set it before using the control and Status commands.
 - Port: defaults to `23`.
 - Timeout: defaults to `1500` ms.
 - Maximum Set Volume: defaults to `25` as a safety cap for direct volume changes.

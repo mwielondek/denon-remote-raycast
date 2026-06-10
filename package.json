@@ -87,9 +87,9 @@
     {
       "name": "host",
       "title": "Host",
-      "description": "IP address or hostname of the Denon DRA-N5.",
+      "description": "IP address or hostname of the Denon DRA-N5. Leave blank while using Discover.",
       "type": "textfield",
-      "required": true,
+      "required": false,
       "placeholder": "192.168.1.32"
     },
     {
