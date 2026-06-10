@@ -146,12 +146,13 @@ Validation:
 
 - Reject non-numeric input.
 - Reject values below `0` or above `60`.
+- Reject values above the configured `maxSetVolume` safety limit, which defaults to `25`.
 - Zero-pad one-digit values before sending.
 - Do not expose a raw command argument. Raw command passthrough is convenient, but it is too easy to send unexpected commands to the hi-fi.
 
-Design concern:
+Safety behavior:
 
-Setting volume directly can create a sudden loud output. The initial design will validate against Denon's supported range. During implementation planning, consider whether to add an optional `maxSetVolume` preference as a safety guard. If added, it should be clearly named and easy to change.
+Setting volume directly can create a sudden loud output. The command will validate against both Denon's supported range and a user-configurable `maxSetVolume` preference. The default maximum is `25`, which keeps direct volume changes conservative while still allowing the user to raise the cap intentionally.
 
 ### Mute On
 
@@ -209,6 +210,7 @@ Behavior:
 - Reads responses that advertise device description URLs.
 - Fetches device descriptions when possible.
 - Filters likely matches by manufacturer/model text such as `Denon`, `DRA-N5`, or compatible Denon AVR metadata.
+- If SSDP does not find a candidate, tries Bonjour/mDNS discovery as a fallback by looking for Denon-like AirPlay or RAOP service names and resolving their host addresses.
 - Shows candidate device IP addresses.
 - Lets the user copy an IP address.
 
@@ -240,10 +242,7 @@ Global extension preferences:
 - `host`: required text field for the DRA-N5 IP address or hostname.
 - `port`: optional text field or numeric-compatible string, default `23`.
 - `timeoutMs`: optional text field or numeric-compatible string, default `1500`.
-
-Potential later preference:
-
-- `maxSetVolume`: optional numeric-compatible string. If included, the `Set Volume` command refuses values above this user-defined safety limit.
+- `maxSetVolume`: optional numeric-compatible string, default `25`. The `Set Volume` command refuses values above this user-defined safety limit even though the DRA-N5 supports up to `60`.
 
 Manual IP should remain the source of truth for core commands. The recommended user setup is a DHCP reservation in the router so the DRA-N5 keeps the same IP address.
 
@@ -305,13 +304,16 @@ Automated tests:
   - `5` becomes `MV05`.
   - `45` becomes `MV45`.
   - invalid values are rejected.
+  - values above the configured `maxSetVolume` are rejected.
 - Preference parsing:
   - default port is `23`.
   - default timeout is `1500`.
+  - default maximum set volume is `25`.
   - invalid numeric preferences fail clearly.
 - Discovery parsing:
   - SSDP response parsing extracts `LOCATION`.
   - device description parsing can identify Denon-like metadata.
+  - Bonjour/mDNS fallback parsing can identify Denon-like service names and host addresses.
 
 Manual tests:
 
@@ -338,12 +340,10 @@ These are intentionally excluded to keep the extension maintainable and focused.
 
 ## Open Decisions For Implementation Planning
 
-1. Whether to include `maxSetVolume` in Phase 1 or defer it.
-2. Whether `Status` should use one connection for three queries or separate short-lived connections.
-3. Whether discovery should try only SSDP first, or also inspect Bonjour/mDNS AirPlay records as a fallback.
+1. Whether `Status` should use one connection for three queries or separate short-lived connections.
+2. Whether the Bonjour/mDNS fallback should rely on a dependency such as `bonjour-service` or a small local resolver implementation.
 
 Recommended defaults:
 
-1. Defer `maxSetVolume` unless the user wants extra safety before the first implementation.
-2. Start with one carefully timed connection for `Status`, then fall back to separate connections if the device behaves poorly.
-3. Start with SSDP only. Bonjour/mDNS can find AirPlay devices, but it is less directly tied to Denon telnet control.
+1. Start with one carefully timed connection for `Status`, then fall back to separate connections if the device behaves poorly.
+2. Prefer a small, maintained dependency for Bonjour/mDNS if it works cleanly in Raycast's Node runtime. Avoid hand-rolling multicast DNS unless the dependency path creates packaging or runtime problems.
