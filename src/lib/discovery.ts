@@ -61,7 +61,7 @@ export function mapBonjourServiceToCandidate(service: BonjourServiceLike): Disco
 function dedupeCandidates(candidates: DiscoveryCandidate[]): DiscoveryCandidate[] {
   const seen = new Set<string>();
   return candidates.filter((candidate) => {
-    const key = `${candidate.source}:${candidate.host}:${candidate.name}`;
+    const key = `${candidate.host}:${candidate.name}`;
     if (seen.has(key)) {
       return false;
     }
@@ -75,6 +75,7 @@ export async function discoverViaSsdp(timeoutMs = 2500): Promise<DiscoveryCandid
   const socket = dgram.createSocket("udp4");
   const candidates: DiscoveryCandidate[] = [];
   const seenLocations = new Set<string>();
+  const pendingDescriptionFetches = new Set<Promise<void>>();
 
   await new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => {
@@ -97,20 +98,26 @@ export async function discoverViaSsdp(timeoutMs = 2500): Promise<DiscoveryCandid
 
       seenLocations.add(location);
 
-      try {
-        const response = await fetch(location, {
-          signal: AbortSignal.timeout(1500),
-        });
+      const descriptionFetch = (async () => {
+        try {
+          const response = await fetch(location, {
+            signal: AbortSignal.timeout(1500),
+          });
 
-        const xml = await response.text();
-        const candidate = parseDeviceDescription(location, xml);
+          const xml = await response.text();
+          const candidate = parseDeviceDescription(location, xml);
 
-        if (isLikelyDenonDevice(candidate)) {
-          candidates.push(candidate);
+          if (isLikelyDenonDevice(candidate)) {
+            candidates.push(candidate);
+          }
+        } catch {
+          // Ignore device description fetch failures and keep listening.
+        } finally {
+          pendingDescriptionFetches.delete(descriptionFetch);
         }
-      } catch {
-        // Ignore device description fetch failures and keep listening.
-      }
+      })();
+
+      pendingDescriptionFetches.add(descriptionFetch);
     });
 
     socket.bind(0, () => {
@@ -137,6 +144,8 @@ export async function discoverViaSsdp(timeoutMs = 2500): Promise<DiscoveryCandid
       resolve();
     });
   });
+
+  await Promise.allSettled(pendingDescriptionFetches);
 
   return dedupeCandidates(candidates);
 }
@@ -166,12 +175,7 @@ export async function discoverViaBonjour(timeoutMs = 2500): Promise<DiscoveryCan
   return dedupeCandidates(candidates);
 }
 
-export async function discoverDenonDevices(): Promise<DiscoveryCandidate[]> {
-  const ssdpCandidates = await discoverViaSsdp();
-
-  if (ssdpCandidates.length > 0) {
-    return ssdpCandidates;
-  }
-
-  return discoverViaBonjour();
+export async function discoverDenonDevices(timeoutMs = 2500): Promise<DiscoveryCandidate[]> {
+  const [ssdpCandidates, bonjourCandidates] = await Promise.all([discoverViaSsdp(timeoutMs), discoverViaBonjour(timeoutMs)]);
+  return dedupeCandidates([...ssdpCandidates, ...bonjourCandidates]);
 }
