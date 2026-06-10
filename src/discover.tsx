@@ -4,50 +4,60 @@ import {
   Clipboard,
   Icon,
   List,
+  openExtensionPreferences,
   showToast,
   Toast,
 } from "@raycast/api";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { discoverDenonDevices, DiscoveryCandidate } from "./lib/discovery";
-
-function candidateSubtitle(candidate: DiscoveryCandidate): string {
-  const sourceLabel = candidate.source === "ssdp" ? "SSDP" : "Bonjour";
-  return [candidate.manufacturer, candidate.modelName, sourceLabel]
-    .filter(Boolean)
-    .join(" • ");
-}
+import { formatDiscoverySubtitle } from "./lib/discovery-view";
 
 export default function Command() {
   const [items, setItems] = useState<DiscoveryCandidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function load() {
-      try {
-        setError(null);
-        setItems(await discoverDenonDevices());
-      } catch (caught) {
-        const message =
-          caught instanceof Error ? caught.message : "Unknown error";
-        setError(message);
-        await showToast({
-          style: Toast.Style.Failure,
-          title: "Could not discover Denon devices",
-          message,
-        });
-      } finally {
-        setLoading(false);
-      }
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      setItems(await discoverDenonDevices());
+    } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Unknown error";
+      setError(message);
+      await showToast({
+        style: Toast.Style.Failure,
+        title: "Could not discover Denon devices",
+        message,
+      });
+    } finally {
+      setLoading(false);
     }
-
-    void load();
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   return (
     <List
       isLoading={loading}
       searchBarPlaceholder="Search discovered Denon devices"
+      actions={
+        <ActionPanel>
+          <Action
+            title="Refresh Discovery"
+            icon={Icon.ArrowClockwise}
+            onAction={() => void load()}
+          />
+          <Action
+            title="Open Extension Preferences"
+            icon={Icon.Gear}
+            onAction={() => void openExtensionPreferences()}
+          />
+        </ActionPanel>
+      }
     >
       {error ? (
         <List.EmptyView
@@ -67,12 +77,12 @@ export default function Command() {
           key={`${candidate.source}:${candidate.host}:${candidate.name}`}
           icon={Icon.Dot}
           title={candidate.name}
-          subtitle={candidateSubtitle(candidate)}
+          subtitle={formatDiscoverySubtitle(candidate)}
           accessories={[{ text: candidate.host }]}
           actions={
             <ActionPanel>
               <Action
-                title="Copy Host or IP Address"
+                title="Copy Host for Preferences"
                 icon={Icon.Clipboard}
                 onAction={async () => {
                   await Clipboard.copy(candidate.host);
@@ -82,6 +92,16 @@ export default function Command() {
                     message: candidate.host,
                   });
                 }}
+              />
+              <Action
+                title="Refresh Discovery"
+                icon={Icon.ArrowClockwise}
+                onAction={() => void load()}
+              />
+              <Action
+                title="Open Extension Preferences"
+                icon={Icon.Gear}
+                onAction={() => void openExtensionPreferences()}
               />
             </ActionPanel>
           }

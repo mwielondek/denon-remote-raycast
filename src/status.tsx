@@ -1,5 +1,12 @@
-import { Detail, showToast, Toast } from "@raycast/api";
-import { useEffect, useState } from "react";
+import {
+  Action,
+  ActionPanel,
+  Detail,
+  Icon,
+  showToast,
+  Toast,
+} from "@raycast/api";
+import { useCallback, useEffect, useState } from "react";
 import { queryStatus } from "./lib/denon";
 import { DenonStatus } from "./lib/format";
 import { getControlPreferences } from "./lib/preferences";
@@ -28,26 +35,44 @@ function renderStatus(
 export default function Command() {
   const [status, setStatus] = useState<DenonStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadStatus() {
-      try {
-        setError(null);
-        setStatus(await queryStatus(await getControlPreferences()));
-      } catch (caught) {
-        const message =
-          caught instanceof Error ? caught.message : "Unknown error";
-        setError(message);
-        await showToast({
-          style: Toast.Style.Failure,
-          title: "Could not read Denon status",
-          message,
-        });
-      }
+  const loadStatus = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      setStatus(await queryStatus(await getControlPreferences()));
+    } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Unknown error";
+      setError(message);
+      await showToast({
+        style: Toast.Style.Failure,
+        title: "Could not read Denon status",
+        message,
+      });
+    } finally {
+      setLoading(false);
     }
-
-    void loadStatus();
   }, []);
 
-  return <Detail markdown={renderStatus(status, error)} />;
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
+
+  return (
+    <Detail
+      isLoading={loading}
+      markdown={renderStatus(status, error)}
+      actions={
+        <ActionPanel>
+          <Action
+            title="Refresh Status"
+            icon={Icon.ArrowClockwise}
+            onAction={() => void loadStatus()}
+          />
+        </ActionPanel>
+      }
+    />
+  );
 }

@@ -22,6 +22,21 @@ export async function sendCommand(
   return sendCommands(endpoint, [command]);
 }
 
+function findLastResponseWithPrefix(
+  responses: string[],
+  prefix: string,
+): string | undefined {
+  for (let index = responses.length - 1; index >= 0; index -= 1) {
+    const response = responses[index];
+
+    if (response?.toUpperCase().startsWith(prefix)) {
+      return response;
+    }
+  }
+
+  return undefined;
+}
+
 export async function queryStatus(
   endpoint: DenonEndpoint,
 ): Promise<DenonStatus> {
@@ -30,15 +45,9 @@ export async function queryStatus(
     DENON_COMMANDS.queryVolume,
     DENON_COMMANDS.queryMute,
   ]);
-  const powerResponse = responses.findLast((response) =>
-    response.toUpperCase().startsWith("PW"),
-  );
-  const volumeResponse = responses.findLast((response) =>
-    response.toUpperCase().startsWith("MV"),
-  );
-  const muteResponse = responses.findLast((response) =>
-    response.toUpperCase().startsWith("MU"),
-  );
+  const powerResponse = findLastResponseWithPrefix(responses, "PW");
+  const volumeResponse = findLastResponseWithPrefix(responses, "MV");
+  const muteResponse = findLastResponseWithPrefix(responses, "MU");
 
   return {
     power: parsePowerStatus(powerResponse ?? ""),

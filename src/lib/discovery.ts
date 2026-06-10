@@ -90,6 +90,26 @@ function dedupeCandidates(
   });
 }
 
+async function addSsdpCandidateFromLocation(
+  location: string,
+  candidates: DiscoveryCandidate[],
+) {
+  try {
+    const response = await fetch(location, {
+      signal: AbortSignal.timeout(1500),
+    });
+
+    const xml = await response.text();
+    const candidate = parseDeviceDescription(location, xml);
+
+    if (isLikelyDenonDevice(candidate)) {
+      candidates.push(candidate);
+    }
+  } catch {
+    // Ignore device description fetch failures and keep listening.
+  }
+}
+
 export async function discoverViaSsdp(
   timeoutMs = 2500,
 ): Promise<DiscoveryCandidate[]> {
@@ -119,24 +139,13 @@ export async function discoverViaSsdp(
 
       seenLocations.add(location);
 
-      const descriptionFetch = (async () => {
-        try {
-          const response = await fetch(location, {
-            signal: AbortSignal.timeout(1500),
-          });
-
-          const xml = await response.text();
-          const candidate = parseDeviceDescription(location, xml);
-
-          if (isLikelyDenonDevice(candidate)) {
-            candidates.push(candidate);
-          }
-        } catch {
-          // Ignore device description fetch failures and keep listening.
-        } finally {
-          pendingDescriptionFetches.delete(descriptionFetch);
-        }
-      })();
+      const descriptionFetch = addSsdpCandidateFromLocation(
+        location,
+        candidates,
+      );
+      descriptionFetch.finally(() =>
+        pendingDescriptionFetches.delete(descriptionFetch),
+      );
 
       pendingDescriptionFetches.add(descriptionFetch);
     });
