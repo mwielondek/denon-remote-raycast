@@ -1,5 +1,13 @@
 import net from "node:net";
-import { DenonCommand, withCarriageReturn } from "./format";
+import {
+  DENON_COMMANDS,
+  DenonCommand,
+  DenonStatus,
+  parseMuteStatus,
+  parsePowerStatus,
+  parseVolumeStatus,
+  withCarriageReturn,
+} from "./format";
 
 export interface DenonEndpoint {
   host: string;
@@ -9,6 +17,20 @@ export interface DenonEndpoint {
 
 export async function sendCommand(endpoint: DenonEndpoint, command: DenonCommand): Promise<string[]> {
   return sendCommands(endpoint, [command]);
+}
+
+export async function queryStatus(endpoint: DenonEndpoint): Promise<DenonStatus> {
+  const responses = await sendCommands(endpoint, [
+    DENON_COMMANDS.queryPower,
+    DENON_COMMANDS.queryVolume,
+    DENON_COMMANDS.queryMute,
+  ]);
+
+  return {
+    power: parsePowerStatus(responses[0] ?? ""),
+    volume: parseVolumeStatus(responses[1] ?? ""),
+    muted: parseMuteStatus(responses[2] ?? ""),
+  };
 }
 
 export function sendCommands(endpoint: DenonEndpoint, commands: DenonCommand[]): Promise<string[]> {
