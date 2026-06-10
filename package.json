@@ -1,0 +1,142 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "denon-dra-n5-remote",
+  "title": "Denon DRA-N5 Remote",
+  "description": "Control a Denon DRA-N5 over the local network.",
+  "icon": "assets/extension-icon.png",
+  "author": "milosz",
+  "license": "MIT",
+  "categories": [
+    "Media",
+    "Productivity"
+  ],
+  "commands": [
+    {
+      "name": "power-on",
+      "title": "Power On",
+      "subtitle": "Denon DRA-N5",
+      "description": "Turn on the Denon DRA-N5.",
+      "mode": "no-view"
+    },
+    {
+      "name": "standby",
+      "title": "Standby",
+      "subtitle": "Denon DRA-N5",
+      "description": "Put the Denon DRA-N5 into standby.",
+      "mode": "no-view"
+    },
+    {
+      "name": "volume-up",
+      "title": "Volume Up",
+      "subtitle": "Denon DRA-N5",
+      "description": "Increase the Denon DRA-N5 volume.",
+      "mode": "no-view"
+    },
+    {
+      "name": "volume-down",
+      "title": "Volume Down",
+      "subtitle": "Denon DRA-N5",
+      "description": "Decrease the Denon DRA-N5 volume.",
+      "mode": "no-view"
+    },
+    {
+      "name": "set-volume",
+      "title": "Set Volume",
+      "subtitle": "Denon DRA-N5",
+      "description": "Set the Denon DRA-N5 volume to a specific level.",
+      "mode": "no-view",
+      "arguments": [
+        {
+          "name": "level",
+          "type": "text",
+          "placeholder": "0-25 by default",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "mute-on",
+      "title": "Mute On",
+      "subtitle": "Denon DRA-N5",
+      "description": "Mute the Denon DRA-N5.",
+      "mode": "no-view"
+    },
+    {
+      "name": "mute-off",
+      "title": "Mute Off",
+      "subtitle": "Denon DRA-N5",
+      "description": "Unmute the Denon DRA-N5.",
+      "mode": "no-view"
+    },
+    {
+      "name": "status",
+      "title": "Status",
+      "subtitle": "Denon DRA-N5",
+      "description": "Show Denon DRA-N5 power, volume, and mute status.",
+      "mode": "view"
+    },
+    {
+      "name": "discover",
+      "title": "Discover",
+      "subtitle": "Denon DRA-N5",
+      "description": "Find Denon devices on the local network.",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "host",
+      "title": "Host",
+      "description": "IP address or hostname of the Denon DRA-N5.",
+      "type": "textfield",
+      "required": true,
+      "placeholder": "192.168.1.32"
+    },
+    {
+      "name": "port",
+      "title": "Port",
+      "description": "TCP control port. Denon DRA-N5 uses 23.",
+      "type": "textfield",
+      "required": false,
+      "default": "23"
+    },
+    {
+      "name": "timeoutMs",
+      "title": "Timeout",
+      "description": "Network timeout in milliseconds.",
+      "type": "textfield",
+      "required": false,
+      "default": "1500"
+    },
+    {
+      "name": "maxSetVolume",
+      "title": "Maximum Set Volume",
+      "description": "Safety cap for the Set Volume command. The DRA-N5 supports 0-60.",
+      "type": "textfield",
+      "required": false,
+      "default": "25"
+    }
+  ],
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@raycast/api": "^1.104.19",
+    "@raycast/utils": "^2.2.6",
+    "bonjour-service": "^1.4.1",
+    "react": "^19.2.7"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.1.1",
+    "@types/node": "^25.9.2",
+    "@types/react": "^19.2.17",
+    "eslint": "^10.4.1",
+    "prettier": "^3.8.4",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.8"
+  }
+}
