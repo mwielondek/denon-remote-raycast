@@ -25,18 +25,26 @@ export async function queryStatus(endpoint: DenonEndpoint): Promise<DenonStatus>
     DENON_COMMANDS.queryVolume,
     DENON_COMMANDS.queryMute,
   ]);
+  const powerResponse = responses.findLast((response) => response.toUpperCase().startsWith("PW"));
+  const volumeResponse = responses.findLast((response) => response.toUpperCase().startsWith("MV"));
+  const muteResponse = responses.findLast((response) => response.toUpperCase().startsWith("MU"));
 
   return {
-    power: parsePowerStatus(responses[0] ?? ""),
-    volume: parseVolumeStatus(responses[1] ?? ""),
-    muted: parseMuteStatus(responses[2] ?? ""),
+    power: parsePowerStatus(powerResponse ?? ""),
+    volume: parseVolumeStatus(volumeResponse ?? ""),
+    muted: parseMuteStatus(muteResponse ?? ""),
   };
 }
 
 export function sendCommands(endpoint: DenonEndpoint, commands: DenonCommand[]): Promise<string[]> {
+  if (commands.length === 0) {
+    return Promise.resolve([]);
+  }
+
   return new Promise((resolve, reject) => {
     const responses: string[] = [];
     let commandIndex = 0;
+    let responseBuffer = "";
     let settled = false;
 
     const socket = net.createConnection({ host: endpoint.host, port: endpoint.port });
@@ -70,23 +78,58 @@ export function sendCommands(endpoint: DenonEndpoint, commands: DenonCommand[]):
       socket.write(withCarriageReturn(command));
     }
 
+    function responseMatchesCommand(response: string, command: DenonCommand): boolean {
+      if (command.startsWith("PW")) {
+        return response.startsWith("PW");
+      }
+
+      if (command.startsWith("MV")) {
+        return response.startsWith("MV");
+      }
+
+      if (command.startsWith("MU")) {
+        return response.startsWith("MU");
+      }
+
+      return false;
+    }
+
+    function processResponseLine(response: string) {
+      const cleanedResponse = response.trim();
+
+      if (!cleanedResponse) {
+        return;
+      }
+
+      responses.push(cleanedResponse);
+
+      const command = commands[commandIndex];
+      if (command && responseMatchesCommand(cleanedResponse.toUpperCase(), command)) {
+        commandIndex += 1;
+      }
+    }
+
     socket.on("connect", writeNextCommand);
 
     socket.on("data", (data: string) => {
-      const parts = data
-        .split(/\r\n?|\n/)
-        .map((part) => part.trim())
-        .filter(Boolean);
+      const previousCommandIndex = commandIndex;
+      responseBuffer += data;
 
-      responses.push(...parts);
-      commandIndex += parts.length;
+      const parts = responseBuffer.split(/\r\n?|\n/);
+      responseBuffer = parts.pop() ?? "";
+
+      for (const part of parts) {
+        processResponseLine(part);
+      }
 
       if (commandIndex >= commands.length) {
         finish();
         return;
       }
 
-      writeNextCommand();
+      if (commandIndex > previousCommandIndex) {
+        writeNextCommand();
+      }
     });
 
     socket.on("timeout", () => {
@@ -100,6 +143,11 @@ export function sendCommands(endpoint: DenonEndpoint, commands: DenonCommand[]):
     socket.on("close", () => {
       if (!settled && commandIndex >= commands.length) {
         finish();
+        return;
+      }
+
+      if (!settled) {
+        finish(new Error("Connection closed before Denon DRA-N5 responded"));
       }
     });
   });

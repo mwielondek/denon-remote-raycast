@@ -1,6 +1,6 @@
 import net from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { sendCommand, sendCommands } from "../src/lib/denon";
+import { queryStatus, sendCommand, sendCommands } from "../src/lib/denon";
 
 const servers: net.Server[] = [];
 
@@ -70,5 +70,63 @@ describe("sendCommands", () => {
       "MU?",
     ]);
     expect(received).toEqual(["PW?\r", "MV?\r", "MU?\r"]);
+  });
+
+  it("waits for a full CR-terminated response before sending the next command", async () => {
+    const received: string[] = [];
+    const endpoint = await startServer((socket, data) => {
+      received.push(data);
+
+      if (data === "PW?\r") {
+        socket.write("PW");
+        setTimeout(() => socket.write("ON\r"), 10);
+        return;
+      }
+
+      if (data === "MV?\r") {
+        socket.write("MV05\r");
+        socket.end();
+      }
+    });
+
+    await expect(sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?", "MV?"])).resolves.toEqual(["PWON", "MV05"]);
+    expect(received).toEqual(["PW?\r", "MV?\r"]);
+  });
+
+  it("rejects when the receiver closes before all responses arrive", async () => {
+    const endpoint = await startServer((socket) => {
+      socket.end();
+    });
+
+    await expect(sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?"])).rejects.toThrow(
+      "Connection closed before Denon DRA-N5 responded",
+    );
+  });
+});
+
+describe("queryStatus", () => {
+  it("parses status by response prefix and ignores unrelated lines", async () => {
+    const endpoint = await startServer((socket, data) => {
+      if (data === "PW?\r") {
+        socket.write("SIUSB/IPOD\rPWON\r");
+        return;
+      }
+
+      if (data === "MV?\r") {
+        socket.write("MV09\r");
+        return;
+      }
+
+      if (data === "MU?\r") {
+        socket.write("MUOFF\r");
+        socket.end();
+      }
+    });
+
+    await expect(queryStatus({ ...endpoint, timeoutMs: 1000 })).resolves.toEqual({
+      power: "on",
+      volume: 9,
+      muted: false,
+    });
   });
 });
