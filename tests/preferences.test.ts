@@ -29,8 +29,23 @@ describe("parseControlPreferences", () => {
 
   it("rejects a blank host", () => {
     expect(() => parseControlPreferences({ host: " " })).toThrow(
-      "Set the Denon DRA-N5 host in Raycast preferences",
+      "Set the Denon DRA-N5 host in Raycast preferences or use Discover to save one",
     );
+  });
+
+  it("uses a saved discovered host when the Host preference is blank", () => {
+    expect(parseControlPreferences({ host: " " }, "192.168.1.32")).toEqual({
+      host: "192.168.1.32",
+      port: 23,
+      timeoutMs: 1500,
+      maxSetVolume: 25,
+    });
+  });
+
+  it("lets a saved discovered host override a manual Host preference", () => {
+    expect(
+      parseControlPreferences({ host: "old-denon.local" }, "192.168.1.32").host,
+    ).toBe("192.168.1.32");
   });
 
   it("rejects invalid port values", () => {

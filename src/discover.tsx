@@ -11,6 +11,10 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { discoverDenonDevices, DiscoveryCandidate } from "./lib/discovery";
 import { formatDiscoverySubtitle } from "./lib/discovery-view";
+import {
+  clearSavedDiscoveredHost,
+  saveDiscoveredHost,
+} from "./lib/preferences";
 
 export default function Command() {
   const [items, setItems] = useState<DiscoveryCandidate[]>([]);
@@ -40,6 +44,14 @@ export default function Command() {
     void load();
   }, [load]);
 
+  const forgetSavedHost = useCallback(async () => {
+    await clearSavedDiscoveredHost();
+    await showToast({
+      style: Toast.Style.Success,
+      title: "Forgot saved Denon host",
+    });
+  }, []);
+
   return (
     <List
       isLoading={loading}
@@ -50,6 +62,11 @@ export default function Command() {
             title="Refresh Discovery"
             icon={Icon.ArrowClockwise}
             onAction={() => void load()}
+          />
+          <Action
+            title="Forget Saved Host"
+            icon={Icon.XMarkCircle}
+            onAction={() => void forgetSavedHost()}
           />
           <Action
             title="Open Extension Preferences"
@@ -82,7 +99,19 @@ export default function Command() {
           actions={
             <ActionPanel>
               <Action
-                title="Copy Host for Preferences"
+                title="Use as Host"
+                icon={Icon.Checkmark}
+                onAction={async () => {
+                  await saveDiscoveredHost(candidate.host);
+                  await showToast({
+                    style: Toast.Style.Success,
+                    title: "Saved Denon host",
+                    message: candidate.host,
+                  });
+                }}
+              />
+              <Action
+                title="Copy Host"
                 icon={Icon.Clipboard}
                 onAction={async () => {
                   await Clipboard.copy(candidate.host);
@@ -92,6 +121,11 @@ export default function Command() {
                     message: candidate.host,
                   });
                 }}
+              />
+              <Action
+                title="Forget Saved Host"
+                icon={Icon.XMarkCircle}
+                onAction={() => void forgetSavedHost()}
               />
               <Action
                 title="Refresh Discovery"

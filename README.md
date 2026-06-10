@@ -11,7 +11,7 @@ Raycast extension for controlling a Denon DRA-N5 over the local network.
 
 ## Preferences
 
-- Host: IP address or hostname of the DRA-N5. Leave it blank while using Discover; set it before using the control and Status commands.
+- Host: optional fallback IP address or hostname of the DRA-N5. The Discover command can save a discovered host automatically, and that saved host is used before this manual preference.
 - Port: defaults to `23`.
 - Timeout: defaults to `1500` ms.
 - Maximum Set Volume: defaults to `25` as a safety cap for direct volume changes.
@@ -30,7 +30,7 @@ Raycast extension for controlling a Denon DRA-N5 over the local network.
 
 ## Discovery
 
-The Discover command tries SSDP/UPnP first. If that does not find a device, it falls back to Bonjour/mDNS and looks for Denon-like AirPlay or RAOP services. It shows the discovered host or IP address so you can paste it into the Host preference if needed.
+The Discover command tries SSDP/UPnP and Bonjour/mDNS, then shows Denon-like devices. Select a device to save its host automatically for the control and Status commands. You can still copy the host manually from the secondary action.
 
 If discovery does not find the DRA-N5, enter the IP address manually in Raycast preferences and use the regular control commands.
 
