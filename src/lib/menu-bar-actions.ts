@@ -1,11 +1,9 @@
 import {
   DENON_COMMANDS,
   DENON_INPUT_OPTIONS,
-  DENON_SLEEP_TIMER_OPTIONS,
   DenonCommand,
   DenonInput,
   formatInputCommand,
-  formatSleepTimerCommand,
 } from "./format";
 import { filterFavoriteInputOptions } from "./input-favorites";
 
@@ -60,10 +58,3 @@ export function getMenuBarInputActions(
     }),
   );
 }
-
-export const MENU_BAR_SLEEP_TIMER_ACTIONS: MenuBarCommandAction[] =
-  DENON_SLEEP_TIMER_OPTIONS.map((timer) => ({
-    title: timer.label,
-    command: formatSleepTimerCommand(timer.value),
-    successTitle: `Sleep timer set to ${timer.label}`,
-  }));

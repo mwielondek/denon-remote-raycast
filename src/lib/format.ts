@@ -71,18 +71,7 @@ export const DENON_INPUT_OPTIONS = [
 
 export type DenonInput = (typeof DENON_INPUT_OPTIONS)[number]["value"];
 
-export const DENON_SLEEP_TIMER_OPTIONS = [
-  { label: "Off", value: "off" },
-  { label: "10 minutes", value: "10" },
-  { label: "20 minutes", value: "20" },
-  { label: "30 minutes", value: "30" },
-  { label: "60 minutes", value: "60" },
-  { label: "90 minutes", value: "90" },
-  { label: "120 minutes", value: "120" },
-] as const;
-
-export type DenonSleepTimerValue =
-  (typeof DENON_SLEEP_TIMER_OPTIONS)[number]["value"];
+export type DenonSleepTimerValue = "off" | `${number}`;
 
 export const DENON_COMMANDS = {
   powerOn: "PWON",
@@ -115,6 +104,28 @@ export function parseSetVolumeInput(input: string): number {
   }
 
   return Number(normalizedInput);
+}
+
+export function parseSleepTimerInput(input: string): DenonSleepTimerValue {
+  const normalizedInput = input.trim().toLowerCase();
+  const errorMessage =
+    "Sleep timer must be off or a whole number from 1 to 120";
+
+  if (normalizedInput === "off") {
+    return "off";
+  }
+
+  if (!/^\d+$/.test(normalizedInput)) {
+    throw new Error(errorMessage);
+  }
+
+  const minutes = Number(normalizedInput);
+
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) {
+    throw new Error(errorMessage);
+  }
+
+  return String(minutes) as DenonSleepTimerValue;
 }
 
 export function formatSetVolumeCommand(

@@ -74,5 +74,13 @@ describe("Raycast manifest", () => {
       subtitle: "Denon CEOL",
       mode: "no-view",
     });
+    expect(sleepCommand?.arguments).toEqual([
+      expect.objectContaining({
+        name: "minutes",
+        type: "text",
+        placeholder: "off or 1-120 minutes",
+        required: true,
+      }),
+    ]);
   });
 });

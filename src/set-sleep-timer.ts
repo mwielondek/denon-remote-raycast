@@ -1,9 +1,9 @@
 import { LaunchProps, showToast, Toast } from "@raycast/api";
 import { sendCommand } from "./lib/denon";
 import {
-  DENON_SLEEP_TIMER_OPTIONS,
   DenonSleepTimerValue,
   formatSleepTimerCommand,
+  parseSleepTimerInput,
 } from "./lib/format";
 import { getControlPreferences } from "./lib/preferences";
 
@@ -12,18 +12,19 @@ interface Arguments {
 }
 
 function findSleepTimerLabel(value: DenonSleepTimerValue): string {
-  return (
-    DENON_SLEEP_TIMER_OPTIONS.find((option) => option.value === value)?.label ??
-    value
-  );
+  if (value === "off") {
+    return "Off";
+  }
+
+  return `${value} ${value === "1" ? "minute" : "minutes"}`;
 }
 
 export default async function Command(
   props: LaunchProps<{ arguments: Arguments }>,
 ) {
-  const minutes = props.arguments.minutes as DenonSleepTimerValue;
-
   try {
+    const minutes = parseSleepTimerInput(props.arguments.minutes);
+
     await sendCommand(
       await getControlPreferences(),
       formatSleepTimerCommand(minutes),

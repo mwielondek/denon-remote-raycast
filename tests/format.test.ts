@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   DENON_INPUT_OPTIONS,
-  DENON_SLEEP_TIMER_OPTIONS,
   formatInputCommand,
   formatSleepTimerCommand,
   formatSetVolumeCommand,
   parseMuteStatus,
   parsePowerStatus,
   parseSetVolumeInput,
+  parseSleepTimerInput,
   parseVolumeStatus,
 } from "../src/lib/format";
 
@@ -69,19 +69,36 @@ describe("formatSleepTimerCommand", () => {
 
   it("formats timed values as zero-padded Denon sleep commands", () => {
     expect(formatSleepTimerCommand("10")).toBe("SLP010");
+    expect(formatSleepTimerCommand("45")).toBe("SLP045");
     expect(formatSleepTimerCommand("120")).toBe("SLP120");
   });
+});
 
-  it("only exposes the supported sleep timer values", () => {
-    expect(DENON_SLEEP_TIMER_OPTIONS.map((option) => option.value)).toEqual([
-      "off",
-      "10",
-      "20",
-      "30",
-      "60",
-      "90",
-      "120",
-    ]);
+describe("parseSleepTimerInput", () => {
+  it("parses off case-insensitively", () => {
+    expect(parseSleepTimerInput(" OFF ")).toBe("off");
+  });
+
+  it("parses whole minutes within the supported range", () => {
+    expect(parseSleepTimerInput(" 45 ")).toBe("45");
+  });
+
+  it("rejects zero minutes", () => {
+    expect(() => parseSleepTimerInput("0")).toThrow(
+      "Sleep timer must be off or a whole number from 1 to 120",
+    );
+  });
+
+  it("rejects values above the supported range", () => {
+    expect(() => parseSleepTimerInput("121")).toThrow(
+      "Sleep timer must be off or a whole number from 1 to 120",
+    );
+  });
+
+  it("rejects non-decimal values", () => {
+    expect(() => parseSleepTimerInput("1e1")).toThrow(
+      "Sleep timer must be off or a whole number from 1 to 120",
+    );
   });
 });
 

@@ -1,11 +1,18 @@
-import { Color, Icon, MenuBarExtra, showToast, Toast } from "@raycast/api";
+import {
+  Color,
+  Icon,
+  LaunchType,
+  MenuBarExtra,
+  launchCommand,
+  showToast,
+  Toast,
+} from "@raycast/api";
 import { useCallback, useEffect, useState } from "react";
 import { queryStatus, sendCommand } from "./lib/denon";
 import { DENON_COMMANDS, DenonInput, DenonStatus } from "./lib/format";
 import { getFavoriteInputs } from "./lib/input-favorites";
 import {
   MENU_BAR_CONTROL_ACTIONS,
-  MENU_BAR_SLEEP_TIMER_ACTIONS,
   MenuBarCommandAction,
   getMenuBarInputActions,
 } from "./lib/menu-bar-actions";
@@ -96,6 +103,21 @@ export default function Command() {
     [loadStatus],
   );
 
+  const openSleepTimerCommand = useCallback(async () => {
+    try {
+      await launchCommand({
+        name: "set-sleep-timer",
+        type: LaunchType.UserInitiated,
+      });
+    } catch (caught) {
+      await showToast({
+        style: Toast.Style.Failure,
+        title: "Could not open sleep timer",
+        message: getErrorMessage(caught),
+      });
+    }
+  }, []);
+
   useEffect(() => {
     void loadStatus();
     void loadFavoriteInputs();
@@ -152,6 +174,11 @@ export default function Command() {
             onAction={() => void runCommand(action)}
           />
         ))}
+        <MenuBarExtra.Item
+          icon={Icon.Clock}
+          title="Sleep Timer"
+          onAction={() => void openSleepTimerCommand()}
+        />
       </MenuBarExtra.Section>
 
       {menuBarInputActions.length > 0 ? (
@@ -166,17 +193,6 @@ export default function Command() {
           ))}
         </MenuBarExtra.Section>
       ) : null}
-
-      <MenuBarExtra.Section title="Sleep Timer">
-        {MENU_BAR_SLEEP_TIMER_ACTIONS.map((action) => (
-          <MenuBarExtra.Item
-            key={action.command}
-            icon={getActionIcon(action)}
-            title={action.title}
-            onAction={() => void runCommand(action)}
-          />
-        ))}
-      </MenuBarExtra.Section>
 
       <MenuBarExtra.Section>
         <MenuBarExtra.Item
