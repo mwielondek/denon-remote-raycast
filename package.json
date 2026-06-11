@@ -81,6 +81,13 @@
       "subtitle": "Denon DRA-N5",
       "description": "Find Denon devices on the local network.",
       "mode": "view"
+    },
+    {
+      "name": "menu-bar",
+      "title": "Menu Bar",
+      "subtitle": "Denon DRA-N5",
+      "description": "Control the Denon DRA-N5 from the macOS menu bar.",
+      "mode": "menu-bar"
     }
   ],
   "preferences": [

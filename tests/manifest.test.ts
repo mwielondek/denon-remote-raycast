@@ -12,4 +12,16 @@ describe("Raycast manifest", () => {
       required: false,
     });
   });
+
+  it("exposes the Denon menu bar command", () => {
+    const menuBarCommand = manifest.commands.find(
+      (command) => command.name === "menu-bar",
+    );
+
+    expect(menuBarCommand).toMatchObject({
+      name: "menu-bar",
+      title: "Menu Bar",
+      mode: "menu-bar",
+    });
+  });
 });

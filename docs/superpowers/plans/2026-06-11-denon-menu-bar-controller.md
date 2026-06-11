@@ -24,17 +24,17 @@
 - Create: `src/lib/menu-bar-status.ts`
 - Create: `tests/menu-bar-status.test.ts`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests that require standby to have no title and a muted tint, powered-on volume to display as a title, and unknown/error state to stay readable.
 
-- [ ] **Step 2: Run the new test**
+- [x] **Step 2: Run the new test**
 
 Run `npm test -- tests/menu-bar-status.test.ts`.
 
 Expected: fail because `src/lib/menu-bar-status.ts` does not exist yet.
 
-- [ ] **Step 3: Implement the helper**
+- [x] **Step 3: Implement the helper**
 
 Create a pure helper that returns:
 
@@ -44,13 +44,13 @@ Create a pure helper that returns:
 - a normal tint for powered-on status.
 - clear tooltip and dropdown status labels.
 
-- [ ] **Step 4: Run the helper test**
+- [x] **Step 4: Run the helper test**
 
 Run `npm test -- tests/menu-bar-status.test.ts`.
 
 Expected: pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit the helper and tests.
 
@@ -61,21 +61,21 @@ Commit the helper and tests.
 - Create: `src/menu-bar.tsx`
 - Modify: `tests/manifest.test.ts`
 
-- [ ] **Step 1: Write failing manifest test**
+- [x] **Step 1: Write failing manifest test**
 
 Add a test that requires a `menu-bar` command named `menu-bar`.
 
-- [ ] **Step 2: Run the manifest test**
+- [x] **Step 2: Run the manifest test**
 
 Run `npm test -- tests/manifest.test.ts`.
 
 Expected: fail until `package.json` includes the command.
 
-- [ ] **Step 3: Add the manifest entry and command file**
+- [x] **Step 3: Add the manifest entry and command file**
 
 Add a Raycast command with `mode: "menu-bar"`. Implement `src/menu-bar.tsx` with `MenuBarExtra`, status loading on mount, manual refresh, and actions for power on, standby, volume up, volume down, mute on, and mute off. Each action sends one short-lived TCP command and refreshes status afterwards.
 
-- [ ] **Step 4: Run verification**
+- [x] **Step 4: Run verification**
 
 Run:
 
@@ -87,6 +87,6 @@ npm run build
 
 Expected: all commands exit 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit the menu-bar command.

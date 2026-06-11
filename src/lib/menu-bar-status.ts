@@ -43,7 +43,10 @@ function formatMuteLabel(status: DenonStatus | null): string {
   return "Unknown";
 }
 
-function formatTooltip(status: DenonStatus | null, error: string | null): string {
+function formatTooltip(
+  status: DenonStatus | null,
+  error: string | null,
+): string {
   if (error) {
     return `Denon DRA-N5: ${error}`;
   }
