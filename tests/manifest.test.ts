@@ -24,14 +24,35 @@ describe("Raycast manifest", () => {
     );
   });
 
-  it("does not require the host preference before discovery can run", () => {
+  it("requires the host preference for receiver control commands", () => {
     const hostPreference = manifest.preferences.find(
       (preference) => preference.name === "host",
     );
 
     expect(hostPreference).toMatchObject({
       name: "host",
-      required: false,
+      required: true,
+      description: expect.stringContaining("Commands are blocked"),
+      placeholder: "Run Discover if you do not know this",
+    });
+  });
+
+  it("keeps discovery available before the host preference is set", () => {
+    const discoverCommand = manifest.commands.find(
+      (command) => command.name === "discover",
+    );
+
+    expect(discoverCommand).toMatchObject({
+      name: "discover",
+      mode: "view",
+      preferences: [
+        expect.objectContaining({
+          name: "host",
+          required: false,
+          description: expect.stringContaining("run Discover first"),
+          placeholder: "Run Discover if you do not know this",
+        }),
+      ],
     });
   });
 

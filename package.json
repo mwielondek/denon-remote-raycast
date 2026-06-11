@@ -105,7 +105,17 @@
       "title": "Discover",
       "subtitle": "Denon CEOL",
       "description": "Find Denon devices on the local network.",
-      "mode": "view"
+      "mode": "view",
+      "preferences": [
+        {
+          "name": "host",
+          "title": "Host",
+          "description": "IP address or hostname of the Denon CEOL receiver. If you do not know it, run Discover first and copy the host from the matching receiver.",
+          "type": "textfield",
+          "required": false,
+          "placeholder": "Run Discover if you do not know this"
+        }
+      ]
     },
     {
       "name": "menu-bar",
@@ -119,10 +129,10 @@
     {
       "name": "host",
       "title": "Host",
-      "description": "IP address or hostname of the Denon CEOL receiver. Leave blank while using Discover.",
+      "description": "IP address or hostname of the Denon CEOL receiver. Commands are blocked until this is set. If you do not know it, run Discover first and copy the host from the matching receiver.",
       "type": "textfield",
-      "required": false,
-      "placeholder": "192.168.1.32"
+      "required": true,
+      "placeholder": "Run Discover if you do not know this"
     },
     {
       "name": "port",

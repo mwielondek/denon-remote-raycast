@@ -18,9 +18,15 @@ These models share the documented Denon DRA-N5/RCD-N8 Ethernet control protocol.
 - Network Standby enabled on the receiver if you want Power on to work while the unit is in standby.
 - A stable receiver IP address. A DHCP reservation in your router is recommended.
 
+## First-Time Setup
+
+Raycast blocks the control, status, and menu bar commands until the Host preference is set. This is intentional: those commands need the receiver IP address or hostname before they can talk to your Denon CEOL.
+
+If you do not know the receiver IP address, run the Discover command first. It can run before Host is set, and it helps find Denon-like devices on your local network. Copy the host from the matching receiver, then paste it into the Host field in Raycast preferences.
+
 ## Preferences
 
-- Host: IP address or hostname of the Denon CEOL receiver. Leave it blank while using Discover; set it before using control, status, and menu bar commands.
+- Host: required IP address or hostname of the Denon CEOL receiver. Commands are blocked until this is set; use Discover first if you do not know it.
 - Port: defaults to `23`, the Denon TCP control port.
 - Timeout: defaults to `1500` ms.
 - Maximum Set Volume: defaults to `25` as a safety cap for direct volume changes.
