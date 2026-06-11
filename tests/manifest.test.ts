@@ -72,15 +72,8 @@ describe("Raycast manifest", () => {
       name: "set-sleep-timer",
       title: "Set Sleep Timer",
       subtitle: "Denon CEOL",
-      mode: "no-view",
+      mode: "view",
     });
-    expect(sleepCommand?.arguments).toEqual([
-      expect.objectContaining({
-        name: "minutes",
-        type: "text",
-        placeholder: "off or 1-120 minutes",
-        required: true,
-      }),
-    ]);
+    expect(sleepCommand).not.toHaveProperty("arguments");
   });
 });

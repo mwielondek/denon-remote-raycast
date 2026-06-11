@@ -83,15 +83,7 @@
       "title": "Set Sleep Timer",
       "subtitle": "Denon CEOL",
       "description": "Set or turn off the sleep timer on a supported Denon CEOL receiver. Enter off or any whole-minute duration from 1 to 120.",
-      "mode": "no-view",
-      "arguments": [
-        {
-          "name": "minutes",
-          "type": "text",
-          "placeholder": "off or 1-120 minutes",
-          "required": true
-        }
-      ]
+      "mode": "view"
     },
     {
       "name": "status",

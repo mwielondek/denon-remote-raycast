@@ -12,6 +12,7 @@ import { queryStatus, sendCommand } from "./lib/denon";
 import { DENON_COMMANDS, DenonInput, DenonStatus } from "./lib/format";
 import { getFavoriteInputs } from "./lib/input-favorites";
 import {
+  MENU_BAR_FAVORITE_INPUTS_SECTION_TITLE,
   MENU_BAR_CONTROL_ACTIONS,
   MenuBarCommandAction,
   getMenuBarInputActions,
@@ -182,7 +183,7 @@ export default function Command() {
       </MenuBarExtra.Section>
 
       {menuBarInputActions.length > 0 ? (
-        <MenuBarExtra.Section title="Inputs">
+        <MenuBarExtra.Section title={MENU_BAR_FAVORITE_INPUTS_SECTION_TITLE}>
           {menuBarInputActions.map((action) => (
             <MenuBarExtra.Item
               key={action.command}

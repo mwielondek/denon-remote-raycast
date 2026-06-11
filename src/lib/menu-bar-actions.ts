@@ -14,6 +14,8 @@ export interface MenuBarCommandAction {
   successTitle: string;
 }
 
+export const MENU_BAR_FAVORITE_INPUTS_SECTION_TITLE = "Favorite Inputs";
+
 export const MENU_BAR_CONTROL_ACTIONS: MenuBarCommandAction[] = [
   {
     title: "Power on",
