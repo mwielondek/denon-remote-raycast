@@ -5,12 +5,33 @@ export interface RawControlPreferences {
   maxSetVolume?: string;
 }
 
+export type ReceiverHostSource = "manual" | "discovered";
+
 export interface ControlPreferences {
   host: string;
+  hostSource: ReceiverHostSource;
   port: number;
   timeoutMs: number;
   maxSetVolume: number;
 }
+
+export interface ReceiverHostConfiguration {
+  manualHost?: string;
+  discoveredHost?: string;
+  effectiveHost?: string;
+  source?: ReceiverHostSource;
+}
+
+export class MissingReceiverHostError extends Error {
+  constructor() {
+    super(
+      "Run Discover to select a Denon CEOL receiver, or set Manual Host Override in extension preferences",
+    );
+    this.name = "MissingReceiverHostError";
+  }
+}
+
+export const DISCOVERED_HOST_STORAGE_KEY = "discovered-host";
 
 function parseIntegerPreference(
   name: string,
@@ -34,11 +55,14 @@ function parseIntegerPreference(
 
 export function parseControlPreferences(
   raw: RawControlPreferences,
+  discoveredHost?: string,
 ): ControlPreferences {
-  const host = raw.host?.trim();
+  const manualHost = raw.host?.trim();
+  const storedHost = discoveredHost?.trim();
+  const host = manualHost || storedHost;
 
   if (!host) {
-    throw new Error("Set the Denon CEOL receiver host in Raycast preferences");
+    throw new MissingReceiverHostError();
   }
 
   const port = parseIntegerPreference("Port", raw.port, 23);
@@ -61,10 +85,75 @@ export function parseControlPreferences(
     throw new Error("Maximum Set Volume must be between 0 and 60");
   }
 
-  return { host, port, timeoutMs, maxSetVolume };
+  return {
+    host,
+    hostSource: manualHost ? "manual" : "discovered",
+    port,
+    timeoutMs,
+    maxSetVolume,
+  };
+}
+
+export function getReceiverHostConfigurationFromValues(
+  raw: RawControlPreferences,
+  discoveredHost?: string,
+): ReceiverHostConfiguration {
+  const manualHost = raw.host?.trim() || undefined;
+  const storedHost = discoveredHost?.trim() || undefined;
+
+  if (manualHost) {
+    return {
+      manualHost,
+      discoveredHost: storedHost,
+      effectiveHost: manualHost,
+      source: "manual",
+    };
+  }
+
+  if (storedHost) {
+    return {
+      discoveredHost: storedHost,
+      effectiveHost: storedHost,
+      source: "discovered",
+    };
+  }
+
+  return {};
+}
+
+export async function getDiscoveredHost(): Promise<string | undefined> {
+  const { LocalStorage } = await import("@raycast/api");
+  return LocalStorage.getItem<string>(DISCOVERED_HOST_STORAGE_KEY);
+}
+
+export async function setDiscoveredHost(host: string): Promise<void> {
+  const { LocalStorage } = await import("@raycast/api");
+  await LocalStorage.setItem(DISCOVERED_HOST_STORAGE_KEY, host);
+}
+
+export async function clearDiscoveredHost(): Promise<void> {
+  const { LocalStorage } = await import("@raycast/api");
+  await LocalStorage.removeItem(DISCOVERED_HOST_STORAGE_KEY);
+}
+
+export async function getReceiverHostConfiguration(): Promise<ReceiverHostConfiguration> {
+  const { getPreferenceValues } = await import("@raycast/api");
+  return getReceiverHostConfigurationFromValues(
+    getPreferenceValues<RawControlPreferences>(),
+    await getDiscoveredHost(),
+  );
 }
 
 export async function getControlPreferences(): Promise<ControlPreferences> {
   const { getPreferenceValues } = await import("@raycast/api");
-  return parseControlPreferences(getPreferenceValues<RawControlPreferences>());
+  return parseControlPreferences(
+    getPreferenceValues<RawControlPreferences>(),
+    await getDiscoveredHost(),
+  );
+}
+
+export function isMissingReceiverHostError(
+  error: unknown,
+): error is MissingReceiverHostError {
+  return error instanceof MissingReceiverHostError;
 }

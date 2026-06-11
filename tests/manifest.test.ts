@@ -24,20 +24,20 @@ describe("Raycast manifest", () => {
     );
   });
 
-  it("requires the host preference for receiver control commands", () => {
+  it("exposes an optional manual host override preference", () => {
     const hostPreference = manifest.preferences.find(
       (preference) => preference.name === "host",
     );
 
     expect(hostPreference).toMatchObject({
       name: "host",
-      required: true,
-      description: expect.stringContaining("Commands are blocked"),
-      placeholder: "Run Discover if you do not know this",
+      title: "Manual Host Override",
+      required: false,
+      description: expect.stringContaining("overrides the discovered receiver"),
     });
   });
 
-  it("keeps discovery available before the host preference is set", () => {
+  it("keeps discovery free of command-specific host preferences", () => {
     const discoverCommand = manifest.commands.find(
       (command) => command.name === "discover",
     );
@@ -45,15 +45,8 @@ describe("Raycast manifest", () => {
     expect(discoverCommand).toMatchObject({
       name: "discover",
       mode: "view",
-      preferences: [
-        expect.objectContaining({
-          name: "host",
-          required: false,
-          description: expect.stringContaining("run Discover first"),
-          placeholder: "Run Discover if you do not know this",
-        }),
-      ],
     });
+    expect(discoverCommand).not.toHaveProperty("preferences");
   });
 
   it("exposes the Denon menu bar command", () => {

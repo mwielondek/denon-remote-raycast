@@ -3,7 +3,6 @@ import {
   DENON_COMMANDS,
   DenonCommand,
   DenonStatus,
-  parseMuteStatus,
   parsePowerStatus,
   parseVolumeStatus,
   withCarriageReturn,
@@ -13,14 +12,31 @@ export interface DenonEndpoint {
   host: string;
   port: number;
   timeoutMs: number;
+  upnpPort?: number;
 }
 
 const STATUS_QUERY_RETRY_DELAY_MS = 150;
+const DEFAULT_UPNP_PORT = 8080;
+const UPNP_MUTE_QUERY_TIMEOUT_MS = 3000;
+const RENDERING_CONTROL_SERVICE =
+  "urn:schemas-upnp-org:service:RenderingControl:1";
+
+class DenonTimeoutError extends Error {
+  constructor() {
+    super("Timed out waiting for Denon CEOL receiver");
+    this.name = "DenonTimeoutError";
+  }
+}
 
 export async function sendCommand(
   endpoint: DenonEndpoint,
   command: DenonCommand,
 ): Promise<string[]> {
+  if (isMuteStateCommand(command)) {
+    await setUpnpMute(endpoint, command === DENON_COMMANDS.muteOn);
+    return [];
+  }
+
   return sendCommands(endpoint, [command]);
 }
 
@@ -43,34 +59,49 @@ export async function queryStatus(
   endpoint: DenonEndpoint,
 ): Promise<DenonStatus> {
   const responses = await queryStatusResponses(endpoint);
+  const muted = await queryOptionalUpnpMute(endpoint);
 
   const powerResponse = findLastResponseWithPrefix(responses, "PW");
   const volumeResponse = findLastResponseWithPrefix(responses, "MV");
-  const muteResponse = findLastResponseWithPrefix(responses, "MU");
 
   return {
     power: parsePowerStatus(powerResponse ?? ""),
     volume: parseVolumeStatus(volumeResponse ?? ""),
-    muted: parseMuteStatus(muteResponse ?? ""),
+    muted,
   };
 }
 
 async function queryStatusResponses(
   endpoint: DenonEndpoint,
 ): Promise<string[]> {
+  return queryRequiredStatusResponses(endpoint);
+}
+
+async function queryRequiredStatusResponses(
+  endpoint: DenonEndpoint,
+): Promise<string[]> {
   try {
-    return await sendStatusQueryCommands(endpoint);
+    return await sendRequiredStatusQueryCommands(endpoint);
   } catch {
     await delay(STATUS_QUERY_RETRY_DELAY_MS);
-    return sendStatusQueryCommands(endpoint);
+    return sendRequiredStatusQueryCommands(endpoint);
   }
 }
 
-function sendStatusQueryCommands(endpoint: DenonEndpoint): Promise<string[]> {
+function isMuteStateCommand(
+  command: DenonCommand,
+): command is typeof DENON_COMMANDS.muteOn | typeof DENON_COMMANDS.muteOff {
+  return (
+    command === DENON_COMMANDS.muteOn || command === DENON_COMMANDS.muteOff
+  );
+}
+
+function sendRequiredStatusQueryCommands(
+  endpoint: DenonEndpoint,
+): Promise<string[]> {
   return sendCommands(endpoint, [
     DENON_COMMANDS.queryPower,
     DENON_COMMANDS.queryVolume,
-    DENON_COMMANDS.queryMute,
   ]);
 }
 
@@ -189,7 +220,7 @@ export function sendCommands(
     });
 
     socket.on("timeout", () => {
-      finish(new Error("Timed out connecting to Denon CEOL receiver"));
+      finish(new DenonTimeoutError());
     });
 
     socket.on("error", (error) => {
@@ -211,4 +242,98 @@ export function sendCommands(
       }
     });
   });
+}
+
+function getUpnpControlUrl(endpoint: DenonEndpoint): string {
+  return `http://${endpoint.host}:${endpoint.upnpPort ?? DEFAULT_UPNP_PORT}/RenderingControl/ctrl`;
+}
+
+function buildRenderingControlEnvelope(action: string, body: string): string {
+  return [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">',
+    "<s:Body>",
+    `<u:${action} xmlns:u="${RENDERING_CONTROL_SERVICE}">`,
+    body,
+    `</u:${action}>`,
+    "</s:Body>",
+    "</s:Envelope>",
+  ].join("");
+}
+
+async function callRenderingControl(
+  endpoint: DenonEndpoint,
+  action: string,
+  body: string,
+  timeoutMs = endpoint.timeoutMs,
+): Promise<string> {
+  const response = await fetch(getUpnpControlUrl(endpoint), {
+    method: "POST",
+    headers: {
+      "Content-Type": 'text/xml; charset="utf-8"',
+      SOAPAction: `"${RENDERING_CONTROL_SERVICE}#${action}"`,
+    },
+    body: buildRenderingControlEnvelope(action, body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  const text = await response.text();
+
+  if (!response.ok) {
+    throw new Error(
+      `Denon CEOL UPnP ${action} failed: ${response.status} ${response.statusText}`,
+    );
+  }
+
+  return text;
+}
+
+function buildMuteBody(value?: boolean): string {
+  const base = "<InstanceID>0</InstanceID><Channel>Master</Channel>";
+
+  if (value === undefined) {
+    return base;
+  }
+
+  return `${base}<DesiredMute>${value ? "1" : "0"}</DesiredMute>`;
+}
+
+async function setUpnpMute(
+  endpoint: DenonEndpoint,
+  muted: boolean,
+): Promise<void> {
+  // DRA-N5/RCD-N8 document MUON/MUOFF in the telnet protocol, but the tested
+  // DRA-N5 ignores those commands while its UPnP RenderingControl service
+  // applies mute reliably. Keep other controls on telnet and route mute here.
+  await callRenderingControl(
+    endpoint,
+    "SetMute",
+    buildMuteBody(muted),
+    Math.max(endpoint.timeoutMs, 6000),
+  );
+}
+
+async function queryOptionalUpnpMute(
+  endpoint: DenonEndpoint,
+): Promise<boolean | null> {
+  try {
+    const response = await callRenderingControl(
+      endpoint,
+      "GetMute",
+      buildMuteBody(),
+      Math.max(endpoint.timeoutMs, UPNP_MUTE_QUERY_TIMEOUT_MS),
+    );
+    const value = response.match(/<CurrentMute>([^<]+)<\/CurrentMute>/i)?.[1];
+
+    if (value === "1" || value?.toLowerCase() === "true") {
+      return true;
+    }
+
+    if (value === "0" || value?.toLowerCase() === "false") {
+      return false;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
 }

@@ -10,8 +10,9 @@ import { filterFavoriteInputOptions } from "./input-favorites";
 export interface MenuBarCommandAction {
   title: string;
   subtitle?: string;
-  command: DenonCommand;
-  successTitle: string;
+  denonCommand: DenonCommand;
+  commandName: string;
+  launchContext?: Record<string, string>;
 }
 
 export const MENU_BAR_FAVORITE_INPUTS_SECTION_TITLE = "Favorite Inputs";
@@ -19,33 +20,33 @@ export const MENU_BAR_FAVORITE_INPUTS_SECTION_TITLE = "Favorite Inputs";
 export const MENU_BAR_CONTROL_ACTIONS: MenuBarCommandAction[] = [
   {
     title: "Power on",
-    command: DENON_COMMANDS.powerOn,
-    successTitle: "Power on sent",
+    denonCommand: DENON_COMMANDS.powerOn,
+    commandName: "power-on",
   },
   {
     title: "Standby",
-    command: DENON_COMMANDS.standby,
-    successTitle: "Standby sent",
+    denonCommand: DENON_COMMANDS.standby,
+    commandName: "standby",
   },
   {
     title: "Volume up",
-    command: DENON_COMMANDS.volumeUp,
-    successTitle: "Volume up sent",
+    denonCommand: DENON_COMMANDS.volumeUp,
+    commandName: "volume-up",
   },
   {
     title: "Volume down",
-    command: DENON_COMMANDS.volumeDown,
-    successTitle: "Volume down sent",
+    denonCommand: DENON_COMMANDS.volumeDown,
+    commandName: "volume-down",
   },
   {
     title: "Mute on",
-    command: DENON_COMMANDS.muteOn,
-    successTitle: "Mute on sent",
+    denonCommand: DENON_COMMANDS.muteOn,
+    commandName: "mute-on",
   },
   {
     title: "Mute off",
-    command: DENON_COMMANDS.muteOff,
-    successTitle: "Mute off sent",
+    denonCommand: DENON_COMMANDS.muteOff,
+    commandName: "mute-off",
   },
 ];
 
@@ -55,8 +56,9 @@ export function getMenuBarInputActions(
   return filterFavoriteInputOptions(DENON_INPUT_OPTIONS, favoriteInputs).map(
     (input) => ({
       title: input.label,
-      command: formatInputCommand(input.value),
-      successTitle: `Input set to ${input.label}`,
+      denonCommand: formatInputCommand(input.value),
+      commandName: "set-input",
+      launchContext: { input: input.value },
     }),
   );
 }

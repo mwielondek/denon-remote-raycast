@@ -2,7 +2,10 @@ import {
   Action,
   ActionPanel,
   Icon,
+  LaunchProps,
   List,
+  PopToRootType,
+  closeMainWindow,
   showToast,
   Toast,
 } from "@raycast/api";
@@ -18,18 +21,55 @@ import {
   setFavoriteInputs,
   toggleFavoriteInput,
 } from "./lib/input-favorites";
-import { getControlPreferences } from "./lib/preferences";
+import { refreshMenuBarCommand } from "./lib/menu-bar-refresh";
+import {
+  getControlPreferences,
+  isMissingReceiverHostError,
+} from "./lib/preferences";
+import {
+  SetupRequiredView,
+  showSetupRequiredToast,
+} from "./lib/setup-guidance";
 
 function getErrorMessage(caught: unknown): string {
   return caught instanceof Error ? caught.message : "Unknown error";
 }
 
-export default function Command() {
+interface LaunchContext {
+  input?: string;
+}
+
+function findInputOption(input: string | undefined) {
+  return DENON_INPUT_OPTIONS.find((option) => option.value === input);
+}
+
+export default function Command(
+  props: LaunchProps<{ launchContext?: LaunchContext }>,
+) {
   const [favoriteInputs, setFavoriteInputState] = useState<DenonInput[]>([]);
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(true);
+  const [setupRequired, setSetupRequired] = useState(false);
+  const directInput = findInputOption(props.launchContext?.input);
 
   useEffect(() => {
     async function loadFavoriteInputs() {
+      try {
+        await getControlPreferences();
+        setSetupRequired(false);
+      } catch (caught) {
+        if (isMissingReceiverHostError(caught)) {
+          setSetupRequired(true);
+          return;
+        }
+
+        await showToast({
+          style: Toast.Style.Failure,
+          title: "Could not load receiver settings",
+          message: getErrorMessage(caught),
+        });
+        return;
+      }
+
       try {
         setFavoriteInputState(await getFavoriteInputs());
       } catch (caught) {
@@ -46,7 +86,27 @@ export default function Command() {
     void loadFavoriteInputs();
   }, []);
 
-  async function setInput(input: (typeof DENON_INPUT_OPTIONS)[number]) {
+  useEffect(() => {
+    if (props.launchContext?.input === undefined) {
+      return;
+    }
+
+    if (directInput === undefined) {
+      void showToast({
+        style: Toast.Style.Failure,
+        title: "Could not set input",
+        message: `Unknown input: ${props.launchContext.input}`,
+      });
+      return;
+    }
+
+    void setInput(directInput, { closeAfterSuccess: true });
+  }, [directInput, props.launchContext?.input]);
+
+  async function setInput(
+    input: (typeof DENON_INPUT_OPTIONS)[number],
+    options?: { closeAfterSuccess?: boolean },
+  ) {
     try {
       await sendCommand(
         await getControlPreferences(),
@@ -56,7 +116,19 @@ export default function Command() {
         style: Toast.Style.Success,
         title: `Input set to ${input.label}`,
       });
+      await refreshMenuBarCommand();
+      if (options?.closeAfterSuccess) {
+        await closeMainWindow({
+          clearRootSearch: true,
+          popToRootType: PopToRootType.Immediate,
+        });
+      }
     } catch (caught) {
+      if (isMissingReceiverHostError(caught)) {
+        await showSetupRequiredToast();
+        return;
+      }
+
       await showToast({
         style: Toast.Style.Failure,
         title: `Could not set input to ${input.label}`,
@@ -84,6 +156,14 @@ export default function Command() {
         message: getErrorMessage(caught),
       });
     }
+  }
+
+  if (props.launchContext?.input !== undefined) {
+    return null;
+  }
+
+  if (setupRequired) {
+    return <SetupRequiredView />;
   }
 
   return (

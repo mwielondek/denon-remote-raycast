@@ -17,17 +17,32 @@ describe("menu bar actions", () => {
     ]);
   });
 
+  it("launches the same Raycast commands as the main command list", () => {
+    expect(MENU_BAR_CONTROL_ACTIONS.map((action) => action.commandName)).toEqual(
+      [
+        "power-on",
+        "standby",
+        "volume-up",
+        "volume-down",
+        "mute-on",
+        "mute-off",
+      ],
+    );
+  });
+
   it("includes only favorite input switching actions", () => {
     expect(getMenuBarInputActions(["CD", "IRADIO"])).toEqual([
       {
         title: "Internet Radio",
-        command: "SIIRADIO",
-        successTitle: "Input set to Internet Radio",
+        denonCommand: "SIIRADIO",
+        commandName: "set-input",
+        launchContext: { input: "IRADIO" },
       },
       {
         title: "CD",
-        command: "SICD",
-        successTitle: "Input set to CD",
+        denonCommand: "SICD",
+        commandName: "set-input",
+        launchContext: { input: "CD" },
       },
     ]);
   });

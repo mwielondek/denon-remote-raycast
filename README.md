@@ -20,13 +20,15 @@ These models share the documented Denon DRA-N5/RCD-N8 Ethernet control protocol.
 
 ## First-Time Setup
 
-Raycast blocks the control, status, and menu bar commands until the Host preference is set. This is intentional: those commands need the receiver IP address or hostname before they can talk to your Denon CEOL.
+Run the Discover command first. Select the matching receiver and choose Use This Receiver to save it as the active Denon CEOL host.
 
-If you do not know the receiver IP address, run the Discover command first. It can run before Host is set, and it helps find Denon-like devices on your local network. Copy the host from the matching receiver, then paste it into the Host field in Raycast preferences.
+If no receiver has been selected, control, status, and menu bar commands show setup guidance instead of sending network commands.
+
+You can also set Manual Host Override in extension preferences. This is useful when discovery is unreliable or you want to pin a fixed IP address or hostname. If Manual Host Override is non-empty, it takes precedence over the receiver selected in Discover until you clear it manually.
 
 ## Preferences
 
-- Host: required IP address or hostname of the Denon CEOL receiver. Commands are blocked until this is set; use Discover first if you do not know it.
+- Manual Host Override: optional IP address or hostname to use instead of the receiver selected by Discover. Leave it blank for normal Discover-based setup. If set, it overrides the discovered receiver until you clear it.
 - Port: defaults to `23`, the Denon TCP control port.
 - Timeout: defaults to `1500` ms.
 - Maximum Set Volume: defaults to `25` as a safety cap for direct volume changes.
@@ -60,9 +62,9 @@ Set Sleep Timer accepts `off` or any whole-minute duration from `1` to `120`. Th
 
 ## Discovery
 
-The Discover command tries SSDP/UPnP and Bonjour/mDNS, then shows Denon-like devices. Select a device to copy its host and open extension preferences so you can paste it into the Host field. You can still copy the host manually from the secondary action.
+The Discover command tries SSDP/UPnP and Bonjour/mDNS, then shows Denon-like devices. Select a device and choose Use This Receiver to save it as the active receiver. You can clear the saved discovered receiver from Discover, and you can still copy the host manually from the secondary action.
 
-If discovery does not find your receiver, enter the IP address manually in Raycast preferences and use the regular control commands.
+If discovery does not find your receiver, enter the IP address manually in the Manual Host Override preference and use the regular control commands.
 
 ## Menu Bar
 
