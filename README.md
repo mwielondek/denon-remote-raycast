@@ -46,9 +46,11 @@ Set Input supports common DRA-N5/RCD-N8 inputs: Internet Radio, Music Server, Sp
 
 It also includes RCD-N8-only inputs: CD, FM, AM, and DAB. Regional services such as Last.fm, Pandora, and SiriusXM are intentionally excluded from this first store release because they are not tested.
 
+Use Set Input to choose which inputs appear in the menu bar. Each input has an Add to Menu Bar Favorites action; favorited inputs show a star on the right side of the Set Input list. The menu bar only shows favorited inputs, and it hides the Inputs section when no inputs are favorited.
+
 ## Sleep Timer
 
-Set Sleep Timer supports Off, 10, 20, 30, 60, 90, and 120 minutes.
+Set Sleep Timer accepts `off` or any whole-minute duration from `1` to `120`. The menu bar has one Sleep Timer item in the Controls section; selecting it opens Set Sleep Timer so you can enter the duration there.
 
 ## Discovery
 
@@ -58,7 +60,7 @@ If discovery does not find your receiver, enter the IP address manually in Rayca
 
 ## Menu Bar
 
-The Menu Bar command shows receiver status and quick actions for power, volume, mute, input switching, sleep timer, and refresh. It uses short network requests only when opened or when an action runs.
+The Menu Bar command shows receiver status and quick actions for power, volume, mute, favorited input switching, sleep timer, and refresh. Input descriptions are intentionally hidden in the menu bar to keep the menu compact. It uses short network requests only when opened or when an action runs.
 
 ## Privacy
 
