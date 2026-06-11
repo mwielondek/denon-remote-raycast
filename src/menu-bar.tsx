@@ -1,58 +1,37 @@
 import { Color, Icon, MenuBarExtra, showToast, Toast } from "@raycast/api";
 import { useCallback, useEffect, useState } from "react";
 import { queryStatus, sendCommand } from "./lib/denon";
-import { DENON_COMMANDS, DenonCommand, DenonStatus } from "./lib/format";
+import { DENON_COMMANDS, DenonStatus } from "./lib/format";
+import {
+  MENU_BAR_CONTROL_ACTIONS,
+  MENU_BAR_INPUT_ACTIONS,
+  MENU_BAR_SLEEP_TIMER_ACTIONS,
+  MenuBarCommandAction,
+} from "./lib/menu-bar-actions";
 import { getMenuBarStatusPresentation } from "./lib/menu-bar-status";
 import { getControlPreferences } from "./lib/preferences";
 
-interface CommandAction {
-  title: string;
-  icon: Icon;
-  command: DenonCommand;
-  successTitle: string;
-}
-
-const COMMAND_ACTIONS: CommandAction[] = [
-  {
-    title: "Power On",
-    icon: Icon.Power,
-    command: DENON_COMMANDS.powerOn,
-    successTitle: "Power on sent",
-  },
-  {
-    title: "Standby",
-    icon: Icon.Moon,
-    command: DENON_COMMANDS.standby,
-    successTitle: "Standby sent",
-  },
-  {
-    title: "Volume Up",
-    icon: Icon.Plus,
-    command: DENON_COMMANDS.volumeUp,
-    successTitle: "Volume up sent",
-  },
-  {
-    title: "Volume Down",
-    icon: Icon.Minus,
-    command: DENON_COMMANDS.volumeDown,
-    successTitle: "Volume down sent",
-  },
-  {
-    title: "Mute On",
-    icon: Icon.SpeakerOff,
-    command: DENON_COMMANDS.muteOn,
-    successTitle: "Mute on sent",
-  },
-  {
-    title: "Mute Off",
-    icon: Icon.Speaker,
-    command: DENON_COMMANDS.muteOff,
-    successTitle: "Mute off sent",
-  },
-];
-
 function getErrorMessage(caught: unknown): string {
   return caught instanceof Error ? caught.message : "Unknown error";
+}
+
+function getActionIcon(action: MenuBarCommandAction): Icon {
+  switch (action.command) {
+    case DENON_COMMANDS.powerOn:
+      return Icon.Power;
+    case DENON_COMMANDS.standby:
+      return Icon.Moon;
+    case DENON_COMMANDS.volumeUp:
+      return Icon.Plus;
+    case DENON_COMMANDS.volumeDown:
+      return Icon.Minus;
+    case DENON_COMMANDS.muteOn:
+      return Icon.SpeakerOff;
+    case DENON_COMMANDS.muteOff:
+      return Icon.Speaker;
+    default:
+      return action.command.startsWith("SI") ? Icon.Switch : Icon.Clock;
+  }
 }
 
 export default function Command() {
@@ -79,7 +58,7 @@ export default function Command() {
   }, []);
 
   const runCommand = useCallback(
-    async (action: CommandAction) => {
+    async (action: MenuBarCommandAction) => {
       try {
         setLoading(true);
         setError(null);
@@ -145,10 +124,33 @@ export default function Command() {
       </MenuBarExtra.Section>
 
       <MenuBarExtra.Section title="Controls">
-        {COMMAND_ACTIONS.map((action) => (
+        {MENU_BAR_CONTROL_ACTIONS.map((action) => (
           <MenuBarExtra.Item
             key={action.command}
-            icon={action.icon}
+            icon={getActionIcon(action)}
+            title={action.title}
+            onAction={() => void runCommand(action)}
+          />
+        ))}
+      </MenuBarExtra.Section>
+
+      <MenuBarExtra.Section title="Inputs">
+        {MENU_BAR_INPUT_ACTIONS.map((action) => (
+          <MenuBarExtra.Item
+            key={action.command}
+            icon={getActionIcon(action)}
+            title={action.title}
+            subtitle={action.subtitle}
+            onAction={() => void runCommand(action)}
+          />
+        ))}
+      </MenuBarExtra.Section>
+
+      <MenuBarExtra.Section title="Sleep Timer">
+        {MENU_BAR_SLEEP_TIMER_ACTIONS.map((action) => (
+          <MenuBarExtra.Item
+            key={action.command}
+            icon={getActionIcon(action)}
             title={action.title}
             onAction={() => void runCommand(action)}
           />
