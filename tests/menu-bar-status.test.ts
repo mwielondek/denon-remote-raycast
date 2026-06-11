@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getMenuBarStatusPresentation } from "../src/lib/menu-bar-status";
 
+const RAYCAST_PRIMARY_TEXT = "raycast-primary-text";
+const RAYCAST_SECONDARY_TEXT = "raycast-secondary-text";
+const RAYCAST_RED = "raycast-red";
+
 describe("getMenuBarStatusPresentation", () => {
   it("fades the icon and hides the title when the receiver is in standby", () => {
     expect(
@@ -11,7 +15,7 @@ describe("getMenuBarStatusPresentation", () => {
       }),
     ).toMatchObject({
       title: undefined,
-      iconTintColor: "#8E8E93",
+      iconTintColor: RAYCAST_SECONDARY_TEXT,
       tooltip: "Denon DRA-N5: standby",
       powerLabel: "Standby",
       volumeLabel: "12",
@@ -28,7 +32,7 @@ describe("getMenuBarStatusPresentation", () => {
       }),
     ).toMatchObject({
       title: "9",
-      iconTintColor: "#FFFFFF",
+      iconTintColor: RAYCAST_PRIMARY_TEXT,
       tooltip: "Denon DRA-N5: volume 9, muted",
       powerLabel: "On",
       volumeLabel: "9",
@@ -45,7 +49,7 @@ describe("getMenuBarStatusPresentation", () => {
       }),
     ).toMatchObject({
       title: undefined,
-      iconTintColor: "#FFFFFF",
+      iconTintColor: RAYCAST_PRIMARY_TEXT,
       tooltip: "Denon DRA-N5: status unknown",
       powerLabel: "Unknown",
       volumeLabel: "Unknown",
@@ -57,7 +61,7 @@ describe("getMenuBarStatusPresentation", () => {
     expect(getMenuBarStatusPresentation(null, "Connection failed")).toMatchObject(
       {
         title: undefined,
-        iconTintColor: "#FF453A",
+        iconTintColor: RAYCAST_RED,
         tooltip: "Denon DRA-N5: Connection failed",
         powerLabel: "Unknown",
         volumeLabel: "Unknown",

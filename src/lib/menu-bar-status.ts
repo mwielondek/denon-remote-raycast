@@ -9,9 +9,9 @@ export interface MenuBarStatusPresentation {
   muteLabel: string;
 }
 
-const ACTIVE_ICON_TINT = "#FFFFFF";
-const STANDBY_ICON_TINT = "#8E8E93";
-const ERROR_ICON_TINT = "#FF453A";
+const ACTIVE_ICON_TINT = "raycast-primary-text";
+const STANDBY_ICON_TINT = "raycast-secondary-text";
+const ERROR_ICON_TINT = "raycast-red";
 
 function formatPowerLabel(status: DenonStatus | null): string {
   if (status?.power === "on") {
