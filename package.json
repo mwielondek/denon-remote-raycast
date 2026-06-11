@@ -3,7 +3,7 @@
   "name": "denon-ceol-remote",
   "title": "Denon CEOL Remote",
   "description": "Control supported Denon CEOL receivers over the local network.",
-  "icon": "denon-speaker-icon.png",
+  "icon": "extension_icon.png",
   "author": "mwielondek",
   "license": "MIT",
   "platforms": [

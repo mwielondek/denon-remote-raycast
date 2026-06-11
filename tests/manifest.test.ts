@@ -17,14 +17,11 @@ describe("Raycast manifest", () => {
     });
   });
 
-  it("points at the theme-aware Denon speaker icon assets", () => {
-    expect(manifest.icon).toBe("denon-speaker-icon.png");
-    expect(existsSync(join(__dirname, "../assets/denon-speaker-icon.png"))).toBe(
+  it("points at the extension icon asset", () => {
+    expect(manifest.icon).toBe("extension_icon.png");
+    expect(existsSync(join(__dirname, "../assets/extension_icon.png"))).toBe(
       true,
     );
-    expect(
-      existsSync(join(__dirname, "../assets/denon-speaker-icon@dark.png")),
-    ).toBe(true);
   });
 
   it("does not require the host preference before discovery can run", () => {
