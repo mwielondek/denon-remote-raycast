@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  getMenuBarInputActions,
   MENU_BAR_CONTROL_ACTIONS,
-  MENU_BAR_INPUT_ACTIONS,
-  MENU_BAR_SLEEP_TIMER_ACTIONS,
 } from "../src/lib/menu-bar-actions";
 
 describe("menu bar actions", () => {
@@ -17,33 +16,22 @@ describe("menu bar actions", () => {
     ]);
   });
 
-  it("includes input switching actions", () => {
-    expect(MENU_BAR_INPUT_ACTIONS).toContainEqual(
-      expect.objectContaining({
+  it("includes only favorite input switching actions", () => {
+    expect(getMenuBarInputActions(["CD", "IRADIO"])).toEqual([
+      {
         title: "Internet Radio",
         command: "SIIRADIO",
-      }),
-    );
-    expect(MENU_BAR_INPUT_ACTIONS).toContainEqual(
-      expect.objectContaining({
+        successTitle: "Input set to Internet Radio",
+      },
+      {
         title: "CD",
         command: "SICD",
-      }),
-    );
+        successTitle: "Input set to CD",
+      },
+    ]);
   });
 
-  it("includes sleep timer actions", () => {
-    expect(MENU_BAR_SLEEP_TIMER_ACTIONS).toContainEqual(
-      expect.objectContaining({
-        title: "Off",
-        command: "SLPOFF",
-      }),
-    );
-    expect(MENU_BAR_SLEEP_TIMER_ACTIONS).toContainEqual(
-      expect.objectContaining({
-        title: "30 minutes",
-        command: "SLP030",
-      }),
-    );
+  it("hides input switching actions when no inputs are favorited", () => {
+    expect(getMenuBarInputActions([])).toEqual([]);
   });
 });

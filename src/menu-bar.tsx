@@ -1,12 +1,13 @@
 import { Color, Icon, MenuBarExtra, showToast, Toast } from "@raycast/api";
 import { useCallback, useEffect, useState } from "react";
 import { queryStatus, sendCommand } from "./lib/denon";
-import { DENON_COMMANDS, DenonStatus } from "./lib/format";
+import { DENON_COMMANDS, DenonInput, DenonStatus } from "./lib/format";
+import { getFavoriteInputs } from "./lib/input-favorites";
 import {
   MENU_BAR_CONTROL_ACTIONS,
-  MENU_BAR_INPUT_ACTIONS,
   MENU_BAR_SLEEP_TIMER_ACTIONS,
   MenuBarCommandAction,
+  getMenuBarInputActions,
 } from "./lib/menu-bar-actions";
 import { getMenuBarStatusPresentation } from "./lib/menu-bar-status";
 import { getControlPreferences } from "./lib/preferences";
@@ -36,6 +37,7 @@ function getActionIcon(action: MenuBarCommandAction): Icon {
 
 export default function Command() {
   const [status, setStatus] = useState<DenonStatus | null>(null);
+  const [favoriteInputs, setFavoriteInputs] = useState<DenonInput[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -54,6 +56,18 @@ export default function Command() {
       });
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const loadFavoriteInputs = useCallback(async () => {
+    try {
+      setFavoriteInputs(await getFavoriteInputs());
+    } catch (caught) {
+      await showToast({
+        style: Toast.Style.Failure,
+        title: "Could not load input favorites",
+        message: getErrorMessage(caught),
+      });
     }
   }, []);
 
@@ -84,9 +98,15 @@ export default function Command() {
 
   useEffect(() => {
     void loadStatus();
-  }, [loadStatus]);
+    void loadFavoriteInputs();
+  }, [loadFavoriteInputs, loadStatus]);
+
+  const refreshMenuBar = useCallback(async () => {
+    await Promise.all([loadStatus(), loadFavoriteInputs()]);
+  }, [loadFavoriteInputs, loadStatus]);
 
   const presentation = getMenuBarStatusPresentation(status, error);
+  const menuBarInputActions = getMenuBarInputActions(favoriteInputs);
 
   return (
     <MenuBarExtra
@@ -134,17 +154,18 @@ export default function Command() {
         ))}
       </MenuBarExtra.Section>
 
-      <MenuBarExtra.Section title="Inputs">
-        {MENU_BAR_INPUT_ACTIONS.map((action) => (
-          <MenuBarExtra.Item
-            key={action.command}
-            icon={getActionIcon(action)}
-            title={action.title}
-            subtitle={action.subtitle}
-            onAction={() => void runCommand(action)}
-          />
-        ))}
-      </MenuBarExtra.Section>
+      {menuBarInputActions.length > 0 ? (
+        <MenuBarExtra.Section title="Inputs">
+          {menuBarInputActions.map((action) => (
+            <MenuBarExtra.Item
+              key={action.command}
+              icon={getActionIcon(action)}
+              title={action.title}
+              onAction={() => void runCommand(action)}
+            />
+          ))}
+        </MenuBarExtra.Section>
+      ) : null}
 
       <MenuBarExtra.Section title="Sleep Timer">
         {MENU_BAR_SLEEP_TIMER_ACTIONS.map((action) => (
@@ -161,7 +182,7 @@ export default function Command() {
         <MenuBarExtra.Item
           icon={Icon.ArrowClockwise}
           title="Refresh"
-          onAction={() => void loadStatus()}
+          onAction={() => void refreshMenuBar()}
         />
       </MenuBarExtra.Section>
     </MenuBarExtra>

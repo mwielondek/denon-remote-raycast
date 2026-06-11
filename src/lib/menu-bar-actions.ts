@@ -3,9 +3,11 @@ import {
   DENON_INPUT_OPTIONS,
   DENON_SLEEP_TIMER_OPTIONS,
   DenonCommand,
+  DenonInput,
   formatInputCommand,
   formatSleepTimerCommand,
 } from "./format";
+import { filterFavoriteInputOptions } from "./input-favorites";
 
 export interface MenuBarCommandAction {
   title: string;
@@ -47,13 +49,17 @@ export const MENU_BAR_CONTROL_ACTIONS: MenuBarCommandAction[] = [
   },
 ];
 
-export const MENU_BAR_INPUT_ACTIONS: MenuBarCommandAction[] =
-  DENON_INPUT_OPTIONS.map((input) => ({
-    title: input.label,
-    subtitle: input.description,
-    command: formatInputCommand(input.value),
-    successTitle: `Input set to ${input.label}`,
-  }));
+export function getMenuBarInputActions(
+  favoriteInputs: DenonInput[],
+): MenuBarCommandAction[] {
+  return filterFavoriteInputOptions(DENON_INPUT_OPTIONS, favoriteInputs).map(
+    (input) => ({
+      title: input.label,
+      command: formatInputCommand(input.value),
+      successTitle: `Input set to ${input.label}`,
+    }),
+  );
+}
 
 export const MENU_BAR_SLEEP_TIMER_ACTIONS: MenuBarCommandAction[] =
   DENON_SLEEP_TIMER_OPTIONS.map((timer) => ({
