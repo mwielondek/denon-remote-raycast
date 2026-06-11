@@ -3,7 +3,7 @@
   "name": "denon-dra-n5-remote",
   "title": "Denon DRA-N5 Remote",
   "description": "Control a Denon DRA-N5 over the local network.",
-  "icon": "extension-icon.png",
+  "icon": "denon-speaker-icon.png",
   "author": "milosz",
   "license": "MIT",
   "categories": [
