@@ -38,7 +38,7 @@ export function parseControlPreferences(
   const host = raw.host?.trim();
 
   if (!host) {
-    throw new Error("Set the Denon DRA-N5 host in Raycast preferences");
+    throw new Error("Set the Denon CEOL receiver host in Raycast preferences");
   }
 
   const port = parseIntegerPreference("Port", raw.port, 23);

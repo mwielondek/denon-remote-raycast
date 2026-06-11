@@ -16,15 +16,15 @@ function renderStatus(
   error: string | null,
 ): string {
   if (error) {
-    return `# Denon DRA-N5 Status\n\nCould not read status.\n\n${error}`;
+    return `# Denon CEOL Status\n\nCould not read status.\n\n${error}`;
   }
 
   if (!status) {
-    return "# Denon DRA-N5 Status\n\nLoading...";
+    return "# Denon CEOL Status\n\nLoading...";
   }
 
   return [
-    "# Denon DRA-N5 Status",
+    "# Denon CEOL Status",
     "",
     `Power: ${status.power}`,
     `Volume: ${status.volume ?? "unknown"}`,

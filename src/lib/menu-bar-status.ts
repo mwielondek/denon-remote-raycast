@@ -48,19 +48,19 @@ function formatTooltip(
   error: string | null,
 ): string {
   if (error) {
-    return `Denon DRA-N5: ${error}`;
+    return `Denon CEOL: ${error}`;
   }
 
   if (status?.power === "standby") {
-    return "Denon DRA-N5: standby";
+    return "Denon CEOL: standby";
   }
 
   if (status?.power === "on" && status.volume !== null) {
     const muteSuffix = status.muted ? ", muted" : "";
-    return `Denon DRA-N5: volume ${status.volume}${muteSuffix}`;
+    return `Denon CEOL: volume ${status.volume}${muteSuffix}`;
   }
 
-  return "Denon DRA-N5: status unknown";
+  return "Denon CEOL: status unknown";
 }
 
 export function getMenuBarStatusPresentation(

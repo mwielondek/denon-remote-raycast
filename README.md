@@ -1,40 +1,72 @@
-# Denon DRA-N5 Remote
+# Denon CEOL Remote
 
-Raycast extension for controlling a Denon DRA-N5 over the local network.
+Control supported Denon CEOL receivers from Raycast over your local network.
+
+## Supported Models
+
+Officially supported:
+
+- Denon DRA-N5
+- Denon RCD-N8
+
+These models share the documented Denon DRA-N5/RCD-N8 Ethernet control protocol. Other Denon or Marantz network receivers may respond to some of the same commands, but they are untested and are best-effort only.
 
 ## Requirements
 
 - Raycast installed on macOS.
-- Denon DRA-N5 on the same LAN.
-- Network Standby enabled on the DRA-N5 if you want Power On to work while the unit is in standby.
-- A stable IP address for the DRA-N5. A DHCP reservation in your router is recommended.
+- A supported Denon CEOL receiver on the same LAN.
+- Network Standby enabled on the receiver if you want Power on to work while the unit is in standby.
+- A stable receiver IP address. A DHCP reservation in your router is recommended.
 
 ## Preferences
 
-- Host: IP address or hostname of the DRA-N5. Leave it blank while using Discover; set it before using the control and Status commands.
-- Port: defaults to `23`.
+- Host: IP address or hostname of the Denon CEOL receiver. Leave it blank while using Discover; set it before using control, status, and menu bar commands.
+- Port: defaults to `23`, the Denon TCP control port.
 - Timeout: defaults to `1500` ms.
 - Maximum Set Volume: defaults to `25` as a safety cap for direct volume changes.
 
 ## Commands
 
-- Power On
+- Power on
 - Standby
-- Volume Up
-- Volume Down
+- Volume up
+- Volume down
 - Set Volume
-- Mute On
-- Mute Off
+- Mute on
+- Mute off
+- Set Input
+- Set Sleep Timer
 - Status
 - Discover
+- Menu Bar
+
+## Input Switching
+
+Set Input supports common DRA-N5/RCD-N8 inputs: Internet Radio, Music Server, Spotify, iPod, USB, Analog In, Digital In, and Portable In.
+
+It also includes RCD-N8-only inputs: CD, FM, AM, and DAB. Regional services such as Last.fm, Pandora, and SiriusXM are intentionally excluded from this first store release because they are not tested.
+
+## Sleep Timer
+
+Set Sleep Timer supports Off, 10, 20, 30, 60, 90, and 120 minutes.
 
 ## Discovery
 
 The Discover command tries SSDP/UPnP and Bonjour/mDNS, then shows Denon-like devices. Select a device to copy its host and open extension preferences so you can paste it into the Host field. You can still copy the host manually from the secondary action.
 
-If discovery does not find the DRA-N5, enter the IP address manually in Raycast preferences and use the regular control commands.
+If discovery does not find your receiver, enter the IP address manually in Raycast preferences and use the regular control commands.
 
-## Notes
+## Menu Bar
 
-- Set Volume accepts values from `0` to `60`, but the extension also applies the safety cap from the Maximum Set Volume preference.
-- The Denon command protocol uses TCP port `23` and carriage-return terminated ASCII commands.
+The Menu Bar command shows receiver status and quick actions for power, volume, mute, input switching, sleep timer, and refresh. It uses short network requests only when opened or when an action runs.
+
+## Privacy
+
+This extension only talks to the receiver host you configure, plus local-network discovery requests when you run Discover. It does not use cloud services, analytics, account credentials, or external APIs.
+
+## Troubleshooting
+
+- If commands fail, confirm the receiver and Mac are on the same LAN.
+- If Power on fails from standby, enable Network Standby on the receiver.
+- If the receiver IP changes, set a DHCP reservation in your router and update the Host preference.
+- If direct Set Volume is blocked, raise the Maximum Set Volume preference intentionally. The protocol supports `0` to `60`, but the extension defaults to a safer maximum of `25`.

@@ -16,7 +16,7 @@ describe("getMenuBarStatusPresentation", () => {
     ).toMatchObject({
       title: undefined,
       iconTintColor: RAYCAST_SECONDARY_TEXT,
-      tooltip: "Denon DRA-N5: standby",
+      tooltip: "Denon CEOL: standby",
       powerLabel: "Standby",
       volumeLabel: "12",
       muteLabel: "Off",
@@ -33,7 +33,7 @@ describe("getMenuBarStatusPresentation", () => {
     ).toMatchObject({
       title: "9",
       iconTintColor: RAYCAST_PRIMARY_TEXT,
-      tooltip: "Denon DRA-N5: volume 9, muted",
+      tooltip: "Denon CEOL: volume 9, muted",
       powerLabel: "On",
       volumeLabel: "9",
       muteLabel: "On",
@@ -50,7 +50,7 @@ describe("getMenuBarStatusPresentation", () => {
     ).toMatchObject({
       title: undefined,
       iconTintColor: RAYCAST_PRIMARY_TEXT,
-      tooltip: "Denon DRA-N5: status unknown",
+      tooltip: "Denon CEOL: status unknown",
       powerLabel: "Unknown",
       volumeLabel: "Unknown",
       muteLabel: "Unknown",
@@ -62,7 +62,7 @@ describe("getMenuBarStatusPresentation", () => {
       {
         title: undefined,
         iconTintColor: RAYCAST_RED,
-        tooltip: "Denon DRA-N5: Connection failed",
+        tooltip: "Denon CEOL: Connection failed",
         powerLabel: "Unknown",
         volumeLabel: "Unknown",
         muteLabel: "Unknown",

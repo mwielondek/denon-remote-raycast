@@ -189,11 +189,13 @@ export function sendCommands(
     });
 
     socket.on("timeout", () => {
-      finish(new Error("Timed out connecting to Denon DRA-N5"));
+      finish(new Error("Timed out connecting to Denon CEOL receiver"));
     });
 
     socket.on("error", (error) => {
-      finish(new Error(`Could not connect to Denon DRA-N5: ${error.message}`));
+      finish(
+        new Error(`Could not connect to Denon CEOL receiver: ${error.message}`),
+      );
     });
 
     socket.on("close", () => {
@@ -203,7 +205,9 @@ export function sendCommands(
       }
 
       if (!settled) {
-        finish(new Error("Connection closed before Denon DRA-N5 responded"));
+        finish(
+          new Error("Connection closed before Denon CEOL receiver responded"),
+        );
       }
     });
   });

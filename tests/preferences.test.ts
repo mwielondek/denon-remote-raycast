@@ -29,7 +29,7 @@ describe("parseControlPreferences", () => {
 
   it("rejects a blank host", () => {
     expect(() => parseControlPreferences({ host: " " })).toThrow(
-      "Set the Denon DRA-N5 host in Raycast preferences",
+      "Set the Denon CEOL receiver host in Raycast preferences",
     );
   });
 

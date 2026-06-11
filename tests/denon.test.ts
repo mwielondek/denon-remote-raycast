@@ -69,7 +69,7 @@ describe("sendCommand", () => {
 
     await expect(
       sendCommand({ ...endpoint, timeoutMs: 50 }, "MVUP"),
-    ).rejects.toThrow("Timed out connecting to Denon DRA-N5");
+    ).rejects.toThrow("Timed out connecting to Denon CEOL receiver");
   });
 });
 
@@ -121,7 +121,9 @@ describe("sendCommands", () => {
 
     await expect(
       sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?"]),
-    ).rejects.toThrow("Connection closed before Denon DRA-N5 responded");
+    ).rejects.toThrow(
+      "Connection closed before Denon CEOL receiver responded",
+    );
   });
 });
 
