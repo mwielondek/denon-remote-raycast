@@ -62,4 +62,17 @@ describe("Raycast manifest", () => {
       mode: "view",
     });
   });
+
+  it("exposes the Denon sleep timer command", () => {
+    const sleepCommand = manifest.commands.find(
+      (command) => command.name === "set-sleep-timer",
+    );
+
+    expect(sleepCommand).toMatchObject({
+      name: "set-sleep-timer",
+      title: "Set Sleep Timer",
+      subtitle: "Denon CEOL",
+      mode: "no-view",
+    });
+  });
 });

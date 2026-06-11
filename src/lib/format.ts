@@ -71,6 +71,19 @@ export const DENON_INPUT_OPTIONS = [
 
 export type DenonInput = (typeof DENON_INPUT_OPTIONS)[number]["value"];
 
+export const DENON_SLEEP_TIMER_OPTIONS = [
+  { label: "Off", value: "off" },
+  { label: "10 minutes", value: "10" },
+  { label: "20 minutes", value: "20" },
+  { label: "30 minutes", value: "30" },
+  { label: "60 minutes", value: "60" },
+  { label: "90 minutes", value: "90" },
+  { label: "120 minutes", value: "120" },
+] as const;
+
+export type DenonSleepTimerValue =
+  (typeof DENON_SLEEP_TIMER_OPTIONS)[number]["value"];
+
 export const DENON_COMMANDS = {
   powerOn: "PWON",
   standby: "PWSTANDBY",
@@ -86,7 +99,9 @@ export const DENON_COMMANDS = {
 export type DenonCommand =
   | (typeof DENON_COMMANDS)[keyof typeof DENON_COMMANDS]
   | `MV${string}`
-  | `SI${DenonInput}`;
+  | `SI${DenonInput}`
+  | "SLPOFF"
+  | `SLP${string}`;
 
 export function withCarriageReturn(command: DenonCommand): string {
   return `${command}\r`;
@@ -125,6 +140,16 @@ export function formatSetVolumeCommand(
 
 export function formatInputCommand(input: DenonInput): DenonCommand {
   return `SI${input}`;
+}
+
+export function formatSleepTimerCommand(
+  minutes: DenonSleepTimerValue,
+): DenonCommand {
+  if (minutes === "off") {
+    return "SLPOFF";
+  }
+
+  return `SLP${minutes.padStart(3, "0")}`;
 }
 
 function cleanResponse(response: string): string {

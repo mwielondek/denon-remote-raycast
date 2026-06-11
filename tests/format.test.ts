@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   DENON_INPUT_OPTIONS,
+  DENON_SLEEP_TIMER_OPTIONS,
   formatInputCommand,
+  formatSleepTimerCommand,
   formatSetVolumeCommand,
   parseMuteStatus,
   parsePowerStatus,
@@ -57,6 +59,29 @@ describe("formatInputCommand", () => {
         ["LASTFM", "PANDORA", "SIRIUSXM"].includes(option.value),
       ),
     ).toBe(false);
+  });
+});
+
+describe("formatSleepTimerCommand", () => {
+  it("formats off as the Denon sleep-off command", () => {
+    expect(formatSleepTimerCommand("off")).toBe("SLPOFF");
+  });
+
+  it("formats timed values as zero-padded Denon sleep commands", () => {
+    expect(formatSleepTimerCommand("10")).toBe("SLP010");
+    expect(formatSleepTimerCommand("120")).toBe("SLP120");
+  });
+
+  it("only exposes the supported sleep timer values", () => {
+    expect(DENON_SLEEP_TIMER_OPTIONS.map((option) => option.value)).toEqual([
+      "off",
+      "10",
+      "20",
+      "30",
+      "60",
+      "90",
+      "120",
+    ]);
   });
 });
 
