@@ -3,10 +3,13 @@ import {
   ActionPanel,
   Form,
   Icon,
+  LaunchProps,
+  PopToRootType,
+  closeMainWindow,
   showToast,
   Toast,
 } from "@raycast/api";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { sendCommand } from "./lib/denon";
 import {
   DenonSleepTimerValue,
@@ -17,6 +20,10 @@ import { getControlPreferences } from "./lib/preferences";
 
 interface Values {
   minutes: string;
+}
+
+interface Arguments {
+  minutes?: string;
 }
 
 function getErrorMessage(caught: unknown): string {
@@ -31,41 +38,67 @@ function findSleepTimerLabel(value: DenonSleepTimerValue): string {
   return `${value} ${value === "1" ? "minute" : "minutes"}`;
 }
 
-export default function Command() {
+export default function Command(props: LaunchProps<{ arguments: Arguments }>) {
+  return <SleepTimerForm {...props} />;
+}
+
+export function SleepTimerForm(props: LaunchProps<{ arguments: Arguments }>) {
   const [minutesError, setMinutesError] = useState<string | undefined>();
 
-  async function setSleepTimer(values: Values) {
-    let minutes: DenonSleepTimerValue;
+  const setSleepTimer = useCallback(
+    async (rawMinutes: string, options?: { closeAfterSuccess?: boolean }) => {
+      let minutes: DenonSleepTimerValue;
 
-    try {
-      minutes = parseSleepTimerInput(values.minutes);
-    } catch (caught) {
-      const message = getErrorMessage(caught);
-      setMinutesError(message);
-      await showToast({
-        style: Toast.Style.Failure,
-        title: "Could not set sleep timer",
-        message,
-      });
+      try {
+        minutes = parseSleepTimerInput(rawMinutes);
+      } catch (caught) {
+        const message = getErrorMessage(caught);
+        setMinutesError(message);
+        await showToast({
+          style: Toast.Style.Failure,
+          title: "Could not set sleep timer",
+          message,
+        });
+        return;
+      }
+
+      try {
+        await sendCommand(
+          await getControlPreferences(),
+          formatSleepTimerCommand(minutes),
+        );
+        await showToast({
+          style: Toast.Style.Success,
+          title: `Sleep timer set to ${findSleepTimerLabel(minutes)}`,
+        });
+        if (options?.closeAfterSuccess) {
+          await closeMainWindow({
+            clearRootSearch: true,
+            popToRootType: PopToRootType.Immediate,
+          });
+        }
+      } catch (caught) {
+        await showToast({
+          style: Toast.Style.Failure,
+          title: "Could not set sleep timer",
+          message: getErrorMessage(caught),
+        });
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const inlineMinutes = props.arguments?.minutes;
+    if (inlineMinutes === undefined) {
       return;
     }
 
-    try {
-      await sendCommand(
-        await getControlPreferences(),
-        formatSleepTimerCommand(minutes),
-      );
-      await showToast({
-        style: Toast.Style.Success,
-        title: `Sleep timer set to ${findSleepTimerLabel(minutes)}`,
-      });
-    } catch (caught) {
-      await showToast({
-        style: Toast.Style.Failure,
-        title: "Could not set sleep timer",
-        message: getErrorMessage(caught),
-      });
-    }
+    void setSleepTimer(inlineMinutes, { closeAfterSuccess: true });
+  }, [props.arguments?.minutes, setSleepTimer]);
+
+  if (props.arguments?.minutes !== undefined) {
+    return null;
   }
 
   return (
@@ -75,7 +108,7 @@ export default function Command() {
           <Action.SubmitForm
             icon={Icon.Clock}
             title="Set Sleep Timer"
-            onSubmit={(values: Values) => void setSleepTimer(values)}
+            onSubmit={(values: Values) => void setSleepTimer(values.minutes)}
           />
         </ActionPanel>
       }
