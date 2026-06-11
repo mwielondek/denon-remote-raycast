@@ -6,6 +6,71 @@ export interface DenonStatus {
   muted: boolean | null;
 }
 
+export const DENON_INPUT_OPTIONS = [
+  {
+    label: "Internet Radio",
+    value: "IRADIO",
+    description: "DRA-N5 and RCD-N8",
+  },
+  {
+    label: "Music Server",
+    value: "SERVER",
+    description: "DRA-N5 and RCD-N8",
+  },
+  {
+    label: "Spotify",
+    value: "SPOTIFY",
+    description: "DRA-N5 and RCD-N8",
+  },
+  {
+    label: "iPod",
+    value: "IPOD",
+    description: "DRA-N5 and RCD-N8",
+  },
+  {
+    label: "USB",
+    value: "USB",
+    description: "DRA-N5 and RCD-N8",
+  },
+  {
+    label: "Analog In",
+    value: "AUXB",
+    description: "DRA-N5: Analog In; RCD-N8: Analog In 1",
+  },
+  {
+    label: "Digital In",
+    value: "AUXD",
+    description: "DRA-N5 and RCD-N8",
+  },
+  {
+    label: "Portable In",
+    value: "PORTABLE_IN",
+    description: "DRA-N5 and RCD-N8",
+  },
+  {
+    label: "CD",
+    value: "CD",
+    description: "RCD-N8 only",
+  },
+  {
+    label: "FM",
+    value: "FM",
+    description: "RCD-N8 only",
+  },
+  {
+    label: "AM",
+    value: "AM",
+    description: "RCD-N8 JP only",
+  },
+  {
+    label: "DAB",
+    value: "DAB",
+    description: "RCD-N8 only",
+  },
+] as const;
+
+export type DenonInput = (typeof DENON_INPUT_OPTIONS)[number]["value"];
+
 export const DENON_COMMANDS = {
   powerOn: "PWON",
   standby: "PWSTANDBY",
@@ -20,7 +85,8 @@ export const DENON_COMMANDS = {
 
 export type DenonCommand =
   | (typeof DENON_COMMANDS)[keyof typeof DENON_COMMANDS]
-  | `MV${string}`;
+  | `MV${string}`
+  | `SI${DenonInput}`;
 
 export function withCarriageReturn(command: DenonCommand): string {
   return `${command}\r`;
@@ -55,6 +121,10 @@ export function formatSetVolumeCommand(
   }
 
   return `MV${level.toString().padStart(2, "0")}`;
+}
+
+export function formatInputCommand(input: DenonInput): DenonCommand {
+  return `SI${input}`;
 }
 
 function cleanResponse(response: string): string {

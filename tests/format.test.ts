@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  DENON_INPUT_OPTIONS,
+  formatInputCommand,
   formatSetVolumeCommand,
   parseMuteStatus,
   parsePowerStatus,
@@ -32,6 +34,29 @@ describe("formatSetVolumeCommand", () => {
     expect(() => formatSetVolumeCommand(26, 25)).toThrow(
       "Volume 26 is above your safety maximum of 25",
     );
+  });
+});
+
+describe("formatInputCommand", () => {
+  it("formats supported input commands", () => {
+    expect(formatInputCommand("IRADIO")).toBe("SIIRADIO");
+    expect(formatInputCommand("AUXD")).toBe("SIAUXD");
+  });
+
+  it("keeps RCD-N8-only inputs explicit in the option list", () => {
+    expect(DENON_INPUT_OPTIONS).toContainEqual({
+      label: "CD",
+      value: "CD",
+      description: "RCD-N8 only",
+    });
+  });
+
+  it("excludes untested regional services from the option list", () => {
+    expect(
+      DENON_INPUT_OPTIONS.some((option) =>
+        ["LASTFM", "PANDORA", "SIRIUSXM"].includes(option.value),
+      ),
+    ).toBe(false);
   });
 });
 

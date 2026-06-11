@@ -50,4 +50,16 @@ describe("Raycast manifest", () => {
     });
   });
 
+  it("exposes the Denon input command", () => {
+    const inputCommand = manifest.commands.find(
+      (command) => command.name === "set-input",
+    );
+
+    expect(inputCommand).toMatchObject({
+      name: "set-input",
+      title: "Set Input",
+      subtitle: "Denon CEOL",
+      mode: "view",
+    });
+  });
 });
