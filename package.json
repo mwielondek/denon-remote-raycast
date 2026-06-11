@@ -1,11 +1,14 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
-  "name": "denon-dra-n5-remote",
-  "title": "Denon DRA-N5 Remote",
-  "description": "Control a Denon DRA-N5 over the local network.",
+  "name": "denon-ceol-remote",
+  "title": "Denon CEOL Remote",
+  "description": "Control supported Denon CEOL receivers over the local network.",
   "icon": "denon-speaker-icon.png",
-  "author": "milosz",
+  "author": "mwielondek",
   "license": "MIT",
+  "platforms": [
+    "macOS"
+  ],
   "categories": [
     "Media",
     "Productivity"
@@ -13,37 +16,37 @@
   "commands": [
     {
       "name": "power-on",
-      "title": "Power on",
-      "subtitle": "Denon DRA-N5",
-      "description": "Turn on the Denon DRA-N5.",
+      "title": "Power On",
+      "subtitle": "Denon CEOL",
+      "description": "Turn on a supported Denon CEOL receiver.",
       "mode": "no-view"
     },
     {
       "name": "standby",
       "title": "Standby",
-      "subtitle": "Denon DRA-N5",
-      "description": "Put the Denon DRA-N5 into standby.",
+      "subtitle": "Denon CEOL",
+      "description": "Put a supported Denon CEOL receiver into standby.",
       "mode": "no-view"
     },
     {
       "name": "volume-up",
-      "title": "Volume up",
-      "subtitle": "Denon DRA-N5",
-      "description": "Increase the Denon DRA-N5 volume.",
+      "title": "Volume Up",
+      "subtitle": "Denon CEOL",
+      "description": "Increase the volume on a supported Denon CEOL receiver.",
       "mode": "no-view"
     },
     {
       "name": "volume-down",
       "title": "Volume Down",
-      "subtitle": "Denon DRA-N5",
-      "description": "Decrease the Denon DRA-N5 volume.",
+      "subtitle": "Denon CEOL",
+      "description": "Decrease the volume on a supported Denon CEOL receiver.",
       "mode": "no-view"
     },
     {
       "name": "set-volume",
       "title": "Set Volume",
-      "subtitle": "Denon DRA-N5",
-      "description": "Set the Denon DRA-N5 volume to a specific level.",
+      "subtitle": "Denon CEOL",
+      "description": "Set a supported Denon CEOL receiver volume to a specific level.",
       "mode": "no-view",
       "arguments": [
         {
@@ -56,37 +59,37 @@
     },
     {
       "name": "mute-on",
-      "title": "Mute on",
-      "subtitle": "Denon DRA-N5",
-      "description": "Mute the Denon DRA-N5.",
+      "title": "Mute On",
+      "subtitle": "Denon CEOL",
+      "description": "Mute a supported Denon CEOL receiver.",
       "mode": "no-view"
     },
     {
       "name": "mute-off",
-      "title": "Mute off",
-      "subtitle": "Denon DRA-N5",
-      "description": "Unmute the Denon DRA-N5.",
+      "title": "Mute Off",
+      "subtitle": "Denon CEOL",
+      "description": "Unmute a supported Denon CEOL receiver.",
       "mode": "no-view"
     },
     {
       "name": "status",
       "title": "Status",
-      "subtitle": "Denon DRA-N5",
-      "description": "Show Denon DRA-N5 power, volume, and mute status.",
+      "subtitle": "Denon CEOL",
+      "description": "Show power, volume, and mute status for a supported Denon CEOL receiver.",
       "mode": "view"
     },
     {
       "name": "discover",
       "title": "Discover",
-      "subtitle": "Denon DRA-N5",
+      "subtitle": "Denon CEOL",
       "description": "Find Denon devices on the local network.",
       "mode": "view"
     },
     {
       "name": "menu-bar",
       "title": "Menu Bar",
-      "subtitle": "Denon DRA-N5",
-      "description": "Control the Denon DRA-N5 from the macOS menu bar.",
+      "subtitle": "Denon CEOL",
+      "description": "Control a supported Denon CEOL receiver from the macOS menu bar.",
       "mode": "menu-bar"
     }
   ],
@@ -94,7 +97,7 @@
     {
       "name": "host",
       "title": "Host",
-      "description": "IP address or hostname of the Denon DRA-N5. Leave blank while using Discover.",
+      "description": "IP address or hostname of the Denon CEOL receiver. Leave blank while using Discover.",
       "type": "textfield",
       "required": false,
       "placeholder": "192.168.1.32"
@@ -102,7 +105,7 @@
     {
       "name": "port",
       "title": "Port",
-      "description": "TCP control port. Denon DRA-N5 uses 23.",
+      "description": "TCP control port. Supported Denon CEOL receivers use 23.",
       "type": "textfield",
       "required": false,
       "default": "23"
@@ -118,7 +121,7 @@
     {
       "name": "maxSetVolume",
       "title": "Maximum Set Volume",
-      "description": "Safety cap for the Set Volume command. The DRA-N5 supports 0-60.",
+      "description": "Safety cap for the Set Volume command. Supported Denon CEOL receivers use 0-60.",
       "type": "textfield",
       "required": false,
       "default": "25"
@@ -129,6 +132,7 @@
     "dev": "ray develop",
     "fix-lint": "ray lint --fix",
     "lint": "ray lint",
+    "publish": "npx @raycast/api@latest publish",
     "test": "vitest run"
   },
   "dependencies": {

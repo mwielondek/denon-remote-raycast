@@ -4,6 +4,19 @@ import { join } from "node:path";
 import manifest from "../package.json";
 
 describe("Raycast manifest", () => {
+  it("uses store-ready Denon CEOL extension metadata", () => {
+    expect(manifest).toMatchObject({
+      name: "denon-ceol-remote",
+      title: "Denon CEOL Remote",
+      author: "mwielondek",
+      license: "MIT",
+      platforms: ["macOS"],
+    });
+    expect(manifest.scripts).toMatchObject({
+      publish: "npx @raycast/api@latest publish",
+    });
+  });
+
   it("points at the theme-aware Denon speaker icon assets", () => {
     expect(manifest.icon).toBe("denon-speaker-icon.png");
     expect(existsSync(join(__dirname, "../assets/denon-speaker-icon.png"))).toBe(
@@ -36,4 +49,5 @@ describe("Raycast manifest", () => {
       mode: "menu-bar",
     });
   });
+
 });
