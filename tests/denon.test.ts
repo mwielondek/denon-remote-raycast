@@ -40,6 +40,23 @@ async function startConnectionServer(
   return { host: "127.0.0.1", port: address.port };
 }
 
+async function getClosedEndpoint(): Promise<{ host: string; port: number }> {
+  const server = net.createServer();
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+
+  if (!address || typeof address === "string") {
+    throw new Error("Test server did not expose a TCP port");
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+
+  return { host: "127.0.0.1", port: address.port };
+}
+
 afterEach(async () => {
   await Promise.all(
     servers.splice(0).map(
@@ -52,24 +69,47 @@ afterEach(async () => {
 });
 
 describe("sendCommand", () => {
-  it("sends a CR-terminated command and returns the response", async () => {
+  it("sends a CR-terminated action command without returning responses", async () => {
+    let resolveReceived: () => void;
+    const receivedCommand = new Promise<void>((resolve) => {
+      resolveReceived = resolve;
+    });
     const endpoint = await startServer((socket, data) => {
       expect(data).toBe("MVUP\r");
-      socket.write("MVUP\r");
       socket.end();
+      resolveReceived();
     });
 
     await expect(
       sendCommand({ ...endpoint, timeoutMs: 1000 }, "MVUP"),
-    ).resolves.toEqual(["MVUP"]);
+    ).resolves.toBeUndefined();
+    await receivedCommand;
   });
 
-  it("times out when the receiver does not respond", async () => {
-    const endpoint = await startServer(() => undefined);
+  it("resolves after sending an action command without waiting for a response", async () => {
+    const received: string[] = [];
+    let resolveReceived: () => void;
+    const receivedCommand = new Promise<void>((resolve) => {
+      resolveReceived = resolve;
+    });
+    const endpoint = await startServer((_socket, data) => {
+      received.push(data);
+      resolveReceived();
+    });
 
     await expect(
-      sendCommand({ ...endpoint, timeoutMs: 50 }, "MVUP"),
-    ).rejects.toThrow("Timed out connecting to Denon CEOL receiver");
+      sendCommand({ ...endpoint, timeoutMs: 50 }, "SIIRADIO"),
+    ).resolves.toBeUndefined();
+    await receivedCommand;
+    expect(received).toEqual(["SIIRADIO\r"]);
+  });
+
+  it("rejects when the receiver connection fails", async () => {
+    const endpoint = await getClosedEndpoint();
+
+    await expect(
+      sendCommand({ ...endpoint, timeoutMs: 1000 }, "MVUP"),
+    ).rejects.toThrow("Could not connect to Denon CEOL receiver");
   });
 });
 

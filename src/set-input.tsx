@@ -54,7 +54,7 @@ export default function Command() {
       );
       await showToast({
         style: Toast.Style.Success,
-        title: `Input set to ${input.label}`,
+        title: `Input switch to ${input.label} sent`,
       });
     } catch (caught) {
       await showToast({

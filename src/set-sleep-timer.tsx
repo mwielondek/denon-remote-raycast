@@ -69,7 +69,7 @@ export function SleepTimerForm(props: LaunchProps<{ arguments: Arguments }>) {
         );
         await showToast({
           style: Toast.Style.Success,
-          title: `Sleep timer set to ${findSleepTimerLabel(minutes)}`,
+          title: `Sleep timer ${findSleepTimerLabel(minutes)} sent`,
         });
         if (options?.closeAfterSuccess) {
           await closeMainWindow({

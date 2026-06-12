@@ -22,12 +22,12 @@ describe("menu bar actions", () => {
       {
         title: "Internet Radio",
         command: "SIIRADIO",
-        successTitle: "Input set to Internet Radio",
+        successTitle: "Input switch to Internet Radio sent",
       },
       {
         title: "CD",
         command: "SICD",
-        successTitle: "Input set to CD",
+        successTitle: "Input switch to CD sent",
       },
     ]);
   });

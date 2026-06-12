@@ -20,8 +20,47 @@ const STATUS_QUERY_RETRY_DELAY_MS = 150;
 export async function sendCommand(
   endpoint: DenonEndpoint,
   command: DenonCommand,
-): Promise<string[]> {
-  return sendCommands(endpoint, [command]);
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+
+    const socket = net.createConnection({
+      host: endpoint.host,
+      port: endpoint.port,
+    });
+    socket.setEncoding("ascii");
+    socket.setTimeout(endpoint.timeoutMs);
+
+    function finish(error?: Error) {
+      if (settled) {
+        return;
+      }
+
+      settled = true;
+      socket.removeAllListeners();
+      socket.destroy();
+
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    }
+
+    socket.on("connect", () => {
+      socket.end(withCarriageReturn(command), () => finish());
+    });
+
+    socket.on("timeout", () => {
+      finish(new Error("Timed out connecting to Denon CEOL receiver"));
+    });
+
+    socket.on("error", (error) => {
+      finish(
+        new Error(`Could not connect to Denon CEOL receiver: ${error.message}`),
+      );
+    });
+  });
 }
 
 function findLastResponseWithPrefix(

@@ -17,7 +17,7 @@ export default async function Command(
     await sendCommand(preferences, command);
     await showToast({
       style: Toast.Style.Success,
-      title: `Denon volume set to ${level}`,
+      title: `Volume ${level} sent`,
     });
   } catch (error) {
     await showToast({

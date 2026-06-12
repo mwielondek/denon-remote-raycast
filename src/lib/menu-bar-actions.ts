@@ -56,7 +56,7 @@ export function getMenuBarInputActions(
     (input) => ({
       title: input.label,
       command: formatInputCommand(input.value),
-      successTitle: `Input set to ${input.label}`,
+      successTitle: `Input switch to ${input.label} sent`,
     }),
   );
 }
