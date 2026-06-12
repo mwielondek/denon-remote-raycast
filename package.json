@@ -110,10 +110,10 @@
         {
           "name": "host",
           "title": "Host",
-          "description": "IP address or hostname of the Denon CEOL receiver. If you do not know it, run Discover first and copy the host from the matching receiver.",
+          "description": "Ignore this field. It exists only so Discover can run before the required Host preference is configured.",
           "type": "textfield",
           "required": false,
-          "placeholder": "Run Discover if you do not know this"
+          "placeholder": "Leave empty"
         }
       ]
     },
