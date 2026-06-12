@@ -107,7 +107,6 @@ export function SleepTimerForm(props: LaunchProps<{ arguments: Arguments }>) {
         <ActionPanel>
           <Action.SubmitForm
             icon={Icon.Clock}
-            shortcut={{ modifiers: [], key: "enter" }}
             title="Set Sleep Timer"
             onSubmit={(values: Values) => void setSleepTimer(values.minutes)}
           />
