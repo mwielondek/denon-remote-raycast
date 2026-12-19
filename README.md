@@ -50,7 +50,7 @@ If you do not know the receiver IP address, run the Discover command first. It c
 
 Open Remote to see the current input, volume, mute and power. Press Return on a row to use it. Use ⌘= and ⌘− for volume steps, ⌘R to refresh and ⌘K for actions. Favorite inputs appear below the controls. Sleep Timer offers presets and custom durations. The timer pill estimates minutes left from the last timer sent by this extension. It survives reopening Remote. Changes made on other remotes can make the estimate inaccurate.
 
-Volume Up reads the receiver before sending a capped level. Wait for the refresh before pressing again. The extension retries a refused connection once before sending an action. If a command times out after sending, refresh before trying again.
+Volume Up reads the receiver before sending a capped level. Remote groups shortcut presses after a 180 ms pause and applies their net change in one step. Presses during a receiver request carry over to the next batch. The extension retries a refused connection once before sending an action. If a command times out after sending, refresh before trying again.
 
 ## Input Switching
 

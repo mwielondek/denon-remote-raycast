@@ -1,6 +1,11 @@
 import { showToast, Toast } from "@raycast/api";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { nextMuteCommand, readControlStatus, sendControl } from "./control";
+import { useCallback, useEffect, useState } from "react";
+import {
+  nextMuteCommand,
+  readControlStatus,
+  sendControl,
+  sendVolumeSteps,
+} from "./control";
 import {
   DENON_COMMANDS,
   DenonCommand,
@@ -10,33 +15,34 @@ import {
 import { getFavoriteInputs } from "./input-favorites";
 import { getControlPreferences } from "./preferences";
 
+import { createReceiverQueue, createVolumeBatch } from "./volume-batch";
+
+type Action = DenonCommand | "toggleMute" | number;
+
 export function useReceiver() {
   const [status, setStatus] = useState<DenonStatus | null>(null);
   const [favorites, setFavorites] = useState<DenonInput[]>([]);
   const [limit, setLimit] = useState<number>();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const busy = useRef(false);
+  const [enqueue] = useState(createReceiverQueue);
 
-  const update = useCallback(async (action?: DenonCommand | "toggleMute") => {
-    if (busy.current) {
-      if (action)
-        await showToast({
-          style: Toast.Style.Failure,
-          title: "Receiver busy",
-          message: "Try again when the current request finishes.",
-        });
-      return;
-    }
-    busy.current = true;
+  const execute = useCallback(async (action?: Action) => {
     setLoading(true);
     let sent = false;
     try {
       const prefs = await getControlPreferences();
       setLimit(prefs.maxSetVolume);
       const command =
-        action === "toggleMute" ? await nextMuteCommand(prefs) : action;
-      if (command) {
+        typeof action === "number"
+          ? undefined
+          : action === "toggleMute"
+            ? await nextMuteCommand(prefs)
+            : action;
+      if (typeof action === "number") {
+        await sendVolumeSteps(prefs, action);
+        sent = true;
+      } else if (command) {
         await sendControl(prefs, command);
         sent = true;
         if (command === DENON_COMMANDS.powerOn)
@@ -74,10 +80,24 @@ export function useReceiver() {
         message,
       });
     } finally {
-      busy.current = false;
       setLoading(false);
     }
   }, []);
+
+  const [batch] = useState(() =>
+    createVolumeBatch((take) => {
+      void enqueue(async () => {
+        const steps = take();
+        if (steps) await execute(steps);
+      });
+    }),
+  );
+  useEffect(() => batch.cancel, [batch]);
+
+  const update = useCallback(
+    (action?: DenonCommand | "toggleMute") => enqueue(() => execute(action)),
+    [enqueue, execute],
+  );
 
   const refresh = useCallback(async () => {
     await Promise.all([
@@ -105,5 +125,6 @@ export function useReceiver() {
     limit,
     refresh,
     run: update,
+    stepVolume: batch.press,
   };
 }

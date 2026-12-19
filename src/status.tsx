@@ -79,13 +79,13 @@ export default function Command() {
           title="Volume up"
           icon={Icon.Plus}
           shortcut={{ modifiers: ["cmd"], key: "=" }}
-          onAction={() => run(commands.volumeUp)}
+          onAction={() => receiver.stepVolume(1)}
         />
         <Action
           title="Volume Down"
           icon={Icon.Minus}
           shortcut={{ modifiers: ["cmd"], key: "-" }}
-          onAction={() => run(commands.volumeDown)}
+          onAction={() => receiver.stepVolume(-1)}
         />
       </ActionPanel.Section>
       <ActionPanel.Section>

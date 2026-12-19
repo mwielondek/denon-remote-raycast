@@ -16,16 +16,29 @@ export async function sendControl(
     return sendCommand(preferences, command);
   }
 
+  await sendVolumeSteps(preferences, 1);
+}
+
+export async function sendVolumeSteps(
+  preferences: ControlPreferences,
+  steps: number,
+) {
+  if (!steps) return;
   // An absolute target keeps concurrent increases within the configured limit.
   const [reply] = await sendCommands(preferences, [DENON_COMMANDS.queryVolume]);
   const level = parseVolumeStatus(reply);
   if (level === null) throw new Error("Could not read the current volume");
-  if (level >= preferences.maxSetVolume) {
+  if (steps > 0 && level >= preferences.maxSetVolume) {
     throw new Error(`Volume limit reached (${preferences.maxSetVolume})`);
   }
+  const target =
+    steps > 0
+      ? Math.min(level + steps, preferences.maxSetVolume)
+      : Math.max(0, level + steps);
+  if (target === level) return;
   await sendCommand(
     preferences,
-    formatSetVolumeCommand(level + 1, preferences.maxSetVolume),
+    formatSetVolumeCommand(target, Math.max(level, preferences.maxSetVolume)),
   );
 }
 
