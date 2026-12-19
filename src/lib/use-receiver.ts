@@ -1,7 +1,6 @@
 import { showToast, Toast } from "@raycast/api";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sendControl } from "./control";
-import { queryStatus } from "./denon";
+import { nextMuteCommand, readControlStatus, sendControl } from "./control";
 import {
   DENON_COMMANDS,
   DenonCommand,
@@ -19,9 +18,9 @@ export function useReceiver() {
   const [loading, setLoading] = useState(true);
   const busy = useRef(false);
 
-  const update = useCallback(async (command?: DenonCommand) => {
+  const update = useCallback(async (action?: DenonCommand | "toggleMute") => {
     if (busy.current) {
-      if (command)
+      if (action)
         await showToast({
           style: Toast.Style.Failure,
           title: "Receiver busy",
@@ -35,20 +34,33 @@ export function useReceiver() {
     try {
       const prefs = await getControlPreferences();
       setLimit(prefs.maxSetVolume);
+      const command =
+        action === "toggleMute" ? await nextMuteCommand(prefs) : action;
       if (command) {
         await sendControl(prefs, command);
         sent = true;
         if (command === DENON_COMMANDS.powerOn)
           await new Promise((resolve) => setTimeout(resolve, 1000));
       }
-      setStatus(await queryStatus(prefs));
+      const { status, muteConfirmed } = await readControlStatus(prefs, command);
+      setStatus(status);
+      if (!muteConfirmed) {
+        await showToast({
+          style: Toast.Style.Failure,
+          title: "Receiver did not confirm the mute change",
+          message:
+            status.power === "standby"
+              ? "Turn on the receiver first."
+              : "Check the receiver and try again.",
+        });
+      }
       setError(null);
     } catch (caught) {
       const message =
         caught instanceof Error
           ? caught.message
           : "Check the receiver and network.";
-      if (!command || sent) {
+      if (!action || sent) {
         setStatus(null);
         setError(message);
       }
@@ -56,7 +68,7 @@ export function useReceiver() {
         style: Toast.Style.Failure,
         title: sent
           ? "Sent, but status unavailable"
-          : command
+          : action
             ? "Could not run command"
             : "Receiver unavailable",
         message,

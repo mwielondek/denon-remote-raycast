@@ -1,3 +1,8 @@
+import {
+  nextMuteCommand,
+  readControlStatus,
+  sendControl,
+} from "../src/lib/control";
 import net from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { queryStatus, sendCommand, sendCommands } from "../src/lib/denon";
@@ -301,4 +306,32 @@ describe("queryStatus", () => {
     });
     expect(connectionCount).toBe(2);
   });
+});
+
+describe("Remote mute", () => {
+  it.each([true, false])(
+    "toggles from live mute %s and tolerates a stale first reading",
+    async (muted) => {
+      const before = muted ? "MUON" : "MUOFF";
+      const after = muted ? "MUOFF" : "MUON";
+      const writes: string[] = [];
+      let reads = 0;
+      const endpoint = await startServer((socket, data) => {
+        const command = data.trim();
+        if (command === "MU?")
+          socket.write((++reads <= 2 ? before : after) + "\r");
+        else if (command === "PW?") socket.write("PWON\r");
+        else if (command === "MV?") socket.write("MV10\r");
+        else if (command === "SI?") socket.write("SICD\r");
+        else writes.push(command);
+      });
+      const prefs = { ...endpoint, timeoutMs: 1000, maxSetVolume: 25 };
+      const command = await nextMuteCommand(prefs);
+      await sendControl(prefs, command);
+      const result = await readControlStatus(prefs, command);
+      expect(writes).toEqual([after]);
+      expect(result.muteConfirmed).toBe(true);
+      expect(result.status.muted).toBe(!muted);
+    },
+  );
 });

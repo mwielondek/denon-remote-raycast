@@ -178,7 +178,7 @@ export default function Command() {
               <Action
                 title={muted ? "Unmute" : "Mute"}
                 icon={muted ? Icon.Speaker : Icon.SpeakerOff}
-                onAction={() => run(muted ? commands.muteOff : commands.muteOn)}
+                onAction={() => run("toggleMute")}
               />,
             )}
           />

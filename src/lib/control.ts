@@ -1,9 +1,10 @@
-import { sendCommand, sendCommands } from "./denon";
+import { queryStatus, sendCommand, sendCommands } from "./denon";
 import {
   DENON_COMMANDS,
   DenonCommand,
   formatSetVolumeCommand,
   parseVolumeStatus,
+  parseMuteStatus,
 } from "./format";
 import { ControlPreferences } from "./preferences";
 
@@ -26,4 +27,31 @@ export async function sendControl(
     preferences,
     formatSetVolumeCommand(level + 1, preferences.maxSetVolume),
   );
+}
+
+export async function nextMuteCommand(preferences: ControlPreferences) {
+  const [reply] = await sendCommands(preferences, [DENON_COMMANDS.queryMute]);
+  const muted = parseMuteStatus(reply);
+  if (muted === null) throw new Error("Could not read mute status");
+  return muted ? DENON_COMMANDS.muteOff : DENON_COMMANDS.muteOn;
+}
+
+export async function readControlStatus(
+  preferences: ControlPreferences,
+  command?: DenonCommand,
+) {
+  const expected =
+    command === DENON_COMMANDS.muteOn || command === DENON_COMMANDS.muteOff
+      ? command === DENON_COMMANDS.muteOn
+      : null;
+  let status = await queryStatus(preferences);
+  if (expected !== null && status.muted !== expected) {
+    // The receiver may still report its previous state immediately after a write.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    status = await queryStatus(preferences);
+  }
+  return {
+    status,
+    muteConfirmed: expected === null || status.muted === expected,
+  };
 }
