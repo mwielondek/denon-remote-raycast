@@ -183,7 +183,7 @@ export function parsePowerStatus(response: string): PowerStatus {
 
 export function parseVolumeStatus(response: string): number | null {
   const match = cleanResponse(response).match(/^MV(\d{2})$/);
-  return match ? Number(match[1]) : null;
+  return match && Number(match[1]) <= 60 ? Number(match[1]) : null;
 }
 
 export function parseMuteStatus(response: string): boolean | null {

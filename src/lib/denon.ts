@@ -15,52 +15,21 @@ export interface DenonEndpoint {
   timeoutMs: number;
 }
 
-const STATUS_QUERY_RETRY_DELAY_MS = 150;
+const RETRY_DELAY_MS = 150;
+class RefusedBeforeWrite extends Error {}
 
 export async function sendCommand(
   endpoint: DenonEndpoint,
   command: DenonCommand,
 ): Promise<void> {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-
-    const socket = net.createConnection({
-      host: endpoint.host,
-      port: endpoint.port,
-    });
-    socket.setEncoding("ascii");
-    socket.setTimeout(endpoint.timeoutMs);
-
-    function finish(error?: Error) {
-      if (settled) {
-        return;
-      }
-
-      settled = true;
-      socket.removeAllListeners();
-      socket.destroy();
-
-      if (error) {
-        reject(error);
-      } else {
-        resolve();
-      }
-    }
-
-    socket.on("connect", () => {
-      socket.end(withCarriageReturn(command), () => finish());
-    });
-
-    socket.on("timeout", () => {
-      finish(new Error("Timed out connecting to Denon CEOL receiver"));
-    });
-
-    socket.on("error", (error) => {
-      finish(
-        new Error(`Could not connect to Denon CEOL receiver: ${error.message}`),
-      );
-    });
-  });
+  try {
+    await exchange(endpoint, { action: command });
+  } catch (error) {
+    // A second volume step would be unsafe after a possible write.
+    if (!(error instanceof RefusedBeforeWrite)) throw error;
+    await delay(RETRY_DELAY_MS);
+    await exchange(endpoint, { action: command });
+  }
 }
 
 export async function queryStatus(
@@ -80,7 +49,7 @@ async function queryStatusResponses(
   try {
     return await sendStatusQueryCommands(endpoint);
   } catch {
-    await delay(STATUS_QUERY_RETRY_DELAY_MS);
+    await delay(RETRY_DELAY_MS);
     return sendStatusQueryCommands(endpoint);
   }
 }
@@ -107,98 +76,92 @@ export function sendCommands(
     return Promise.resolve([]);
   }
 
+  return exchange(endpoint, { queries: commands });
+}
+
+function responseMatchesCommand(response: string, command: DenonCommand) {
+  switch (command) {
+    case DENON_COMMANDS.queryPower:
+      return parsePowerStatus(response) !== "unknown";
+    case DENON_COMMANDS.queryVolume:
+      return parseVolumeStatus(response) !== null;
+    case DENON_COMMANDS.queryMute:
+      return parseMuteStatus(response) !== null;
+    default:
+      return false;
+  }
+}
+
+function exchange(
+  endpoint: DenonEndpoint,
+  request: { action: DenonCommand } | { queries: DenonCommand[] },
+): Promise<string[]> {
   return new Promise((resolve, reject) => {
     const responses: string[] = [];
-    let commandIndex = 0;
-    let responseBuffer = "";
-    let settled = false;
-
+    let buffer = "";
+    let connected = false;
+    let closing = false;
     const socket = net.createConnection({
       host: endpoint.host,
       port: endpoint.port,
     });
     socket.setEncoding("ascii");
-    socket.setTimeout(endpoint.timeoutMs);
 
-    function finish(error?: Error) {
-      if (settled) {
-        return;
-      }
+    // Bound the entire exchange, including a peer that never stops sending.
+    const deadline = setTimeout(() => {
+      socket.destroy(
+        new Error("Timed out communicating with Denon CEOL receiver"),
+      );
+    }, endpoint.timeoutMs);
 
-      settled = true;
-      socket.removeAllListeners();
-      socket.destroy();
-
-      if (error) {
-        reject(error);
+    socket.on("error", (error: NodeJS.ErrnoException) => {
+      const message = `Could not connect to Denon CEOL receiver: ${error.message}`;
+      if (!connected && error.code === "ECONNREFUSED") {
+        reject(new RefusedBeforeWrite(message));
       } else {
-        resolve(responses);
-      }
-    }
-
-    function writeNextCommand() {
-      const command = commands[commandIndex];
-
-      if (!command) {
-        finish();
-        return;
-      }
-
-      socket.write(withCarriageReturn(command));
-    }
-
-    function responseMatchesCommand(response: string, command: DenonCommand) {
-      switch (command) {
-        case DENON_COMMANDS.queryPower:
-          return parsePowerStatus(response) !== "unknown";
-        case DENON_COMMANDS.queryVolume:
-          return parseVolumeStatus(response) !== null;
-        case DENON_COMMANDS.queryMute:
-          return parseMuteStatus(response) !== null;
-        default:
-          return false;
-      }
-    }
-
-    socket.on("connect", writeNextCommand);
-
-    socket.on("data", (data: string) => {
-      responseBuffer += data;
-
-      const parts = responseBuffer.split(/\r\n?|\n/);
-      responseBuffer = parts.pop() ?? "";
-
-      // A packet may also contain unsolicited updates or command echoes.
-      const reply = parts.find((line) =>
-        responseMatchesCommand(line, commands[commandIndex]),
-      );
-      if (reply !== undefined) {
-        responses.push(reply.trim());
-        commandIndex += 1;
-        writeNextCommand();
+        reject(connected ? error : new Error(message));
       }
     });
-
-    socket.on("timeout", () => {
-      finish(new Error("Timed out connecting to Denon CEOL receiver"));
-    });
-
-    socket.on("error", (error) => {
-      finish(
-        new Error(`Could not connect to Denon CEOL receiver: ${error.message}`),
-      );
-    });
-
     socket.on("close", () => {
-      if (!settled && commandIndex >= commands.length) {
-        finish();
-        return;
-      }
-
-      if (!settled) {
-        finish(
+      clearTimeout(deadline);
+      if (closing) resolve(responses);
+      else
+        reject(
           new Error("Connection closed before Denon CEOL receiver responded"),
         );
+    });
+
+    socket.on("connect", () => {
+      connected = true;
+      if ("action" in request) {
+        closing = true;
+        socket.end(withCarriageReturn(request.action));
+      } else {
+        socket.write(withCarriageReturn(request.queries[0]));
+      }
+    });
+
+    socket.on("data", (data: string) => {
+      // Drain until the receiver releases its control connection.
+      if (closing || !("queries" in request)) return;
+      buffer += data;
+      if (buffer.length > 8192) {
+        socket.destroy(new Error("Oversized Denon CEOL response"));
+        return;
+      }
+      const lines = buffer.split(/\r\n?|\n/);
+      buffer = lines.pop() ?? "";
+      const current = request.queries[responses.length];
+      const reply = lines.find((line) => responseMatchesCommand(line, current));
+      if (reply === undefined) return;
+
+      responses.push(reply.trim());
+      const next = request.queries[responses.length];
+      if (next) {
+        socket.write(withCarriageReturn(next));
+      } else {
+        closing = true;
+        socket.end();
       }
     });
   });

@@ -104,6 +104,67 @@ describe("sendCommand", () => {
     expect(received).toEqual(["SIIRADIO\r"]);
   });
 
+  it("waits for the receiver to release its slot after a write", async () => {
+    let released = false;
+    const server = net.createServer({ allowHalfOpen: true }, (socket) => {
+      socket.resume();
+      socket.on("end", () =>
+        setTimeout(() => {
+          released = true;
+          socket.end("MV12\r");
+        }, 30),
+      );
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const { port } = server.address() as net.AddressInfo;
+    await sendCommand({ host: "127.0.0.1", port, timeoutMs: 1000 }, "MVUP");
+    expect(released).toBe(true);
+  });
+
+  it("never repeats a written action if the receiver fails to close", async () => {
+    const received: string[] = [];
+    const peers: net.Socket[] = [];
+    const server = net.createServer({ allowHalfOpen: true }, (socket) => {
+      peers.push(socket);
+      socket.on("data", (data) => received.push(data.toString()));
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const { port } = server.address() as net.AddressInfo;
+    try {
+      await expect(
+        sendCommand({ host: "127.0.0.1", port, timeoutMs: 100 }, "MVUP"),
+      ).rejects.toThrow("Timed out");
+      expect(received).toEqual(["MVUP\r"]);
+    } finally {
+      for (const peer of peers) peer.destroy();
+    }
+  });
+
+  it("reconnects once after refusal before writing", async () => {
+    const endpoint = await getClosedEndpoint();
+    const received: string[] = [];
+    const server = net.createServer((socket) =>
+      socket.on("data", (data) => received.push(data.toString())),
+    );
+    servers.push(server);
+    const start = setTimeout(
+      () => server.listen(endpoint.port, endpoint.host),
+      50,
+    );
+    try {
+      await sendCommand({ ...endpoint, timeoutMs: 1000 }, "MVUP");
+      expect(received).toEqual(["MVUP\r"]);
+    } finally {
+      clearTimeout(start);
+    }
+  });
+
   it("rejects when the receiver connection fails", async () => {
     const endpoint = await getClosedEndpoint();
 
@@ -119,7 +180,7 @@ describe("sendCommands", () => {
     const endpoint = await startServer((socket, data) => {
       received.push(data);
       if (data === "PW?\r") socket.write("PW?\rPWON\rMV11\r");
-      if (data === "MV?\r") socket.write("MV09\rMVMAX 60\r");
+      if (data === "MV?\r") socket.write("MV99\rMV09\rMVMAX 60\r");
       if (data === "MU?\r") socket.write("MUOFF\r");
 
       if (received.length === 3) {
