@@ -1,3 +1,4 @@
+import { refreshMenu } from "./lib/menu-refresh";
 import { LaunchProps, showToast, Toast } from "@raycast/api";
 import { sendCommand } from "./lib/denon";
 import { formatSetVolumeCommand, parseSetVolumeInput } from "./lib/format";
@@ -15,6 +16,7 @@ export default async function Command(
     const level = parseSetVolumeInput(props.arguments.level);
     const command = formatSetVolumeCommand(level, preferences.maxSetVolume);
     await sendCommand(preferences, command);
+    await refreshMenu();
     await showToast({
       style: Toast.Style.Success,
       title: `Volume ${level} sent`,

@@ -1,3 +1,4 @@
+import { refreshMenu } from "./menu-refresh";
 import { showToast, Toast } from "@raycast/api";
 import { sendControl } from "./control";
 import { DenonCommand } from "./format";
@@ -10,6 +11,7 @@ export async function runNoViewCommand(
   try {
     const preferences = await getControlPreferences();
     await sendControl(preferences, command);
+    await refreshMenu();
     await showToast({ style: Toast.Style.Success, title: successTitle });
   } catch (error) {
     await showToast({

@@ -1,3 +1,4 @@
+import { refreshMenu } from "./lib/menu-refresh";
 import {
   Action,
   ActionPanel,
@@ -91,10 +92,12 @@ export function InputPicker({ current, onSwitch, onFavorites }: PickerProps) {
       if (onSwitch) {
         pop();
         await onSwitch();
+        await refreshMenu();
         return;
       }
       const actual = await readInput().catch(() => undefined);
       setActive(actual);
+      await refreshMenu();
       if (actual !== value)
         await showToast(
           Toast.Style.Failure,

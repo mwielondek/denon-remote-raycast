@@ -72,7 +72,7 @@ If discovery does not find your receiver, enter the IP address manually in Rayca
 
 ## Menu Bar
 
-The Menu Bar command shows receiver status and quick actions for power, volume, mute, favorited input switching, sleep timer, and refresh. Input descriptions are intentionally hidden in the menu bar to keep the menu compact. It reads status at launch, after actions and on Refresh. Use Refresh after changing the receiver elsewhere.
+The Menu Bar command shows receiver status and quick actions for power, volume, mute, favorited input switching, sleep timer, and refresh. Input descriptions are intentionally hidden in the menu bar to keep the menu compact. It updates after controls run and whenever you open the menu. Enable Background Refresh for Menu Bar in Raycast to check for changes from other remotes every minute.
 
 ## Privacy
 

@@ -65,6 +65,7 @@ describe("Raycast manifest", () => {
       name: "menu-bar",
       title: "Menu Bar",
       mode: "menu-bar",
+      interval: "1m",
     });
   });
 

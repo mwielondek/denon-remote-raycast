@@ -123,7 +123,8 @@
       "title": "Menu Bar",
       "subtitle": "Denon CEOL",
       "description": "Control a supported Denon CEOL receiver from the macOS menu bar.",
-      "mode": "menu-bar"
+      "mode": "menu-bar",
+      "interval": "1m"
     }
   ],
   "preferences": [

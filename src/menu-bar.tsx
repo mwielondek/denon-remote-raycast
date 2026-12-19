@@ -1,6 +1,7 @@
 import {
   Color,
   Icon,
+  LaunchProps,
   LaunchType,
   MenuBarExtra,
   launchCommand,
@@ -43,8 +44,11 @@ function getActionIcon(action: MenuBarCommandAction): Icon {
   }
 }
 
-export default function Command() {
-  const { status, favorites, loading, error, refresh, run } = useReceiver();
+export default function Command(props: LaunchProps) {
+  const { status, favorites, loading, error, refresh, run } = useReceiver({
+    menu: true,
+    snapshot: props.launchContext?.useSnapshot === true,
+  });
 
   const openSleepTimerCommand = useCallback(async () => {
     try {
@@ -118,13 +122,13 @@ export default function Command() {
             key={action.command}
             icon={getActionIcon(action)}
             title={action.title}
-            onAction={() => void run(action.command)}
+            onAction={() => run(action.command)}
           />
         ))}
         <MenuBarExtra.Item
           icon={Icon.Clock}
           title="Sleep Timer"
-          onAction={() => void openSleepTimerCommand()}
+          onAction={openSleepTimerCommand}
         />
       </MenuBarExtra.Section>
 
@@ -135,7 +139,7 @@ export default function Command() {
               key={action.command}
               icon={getActionIcon(action)}
               title={action.title}
-              onAction={() => void run(action.command)}
+              onAction={() => run(action.command)}
             />
           ))}
         </MenuBarExtra.Section>
@@ -145,7 +149,7 @@ export default function Command() {
         <MenuBarExtra.Item
           icon={Icon.ArrowClockwise}
           title="Refresh"
-          onAction={() => void refresh()}
+          onAction={refresh}
         />
       </MenuBarExtra.Section>
     </MenuBarExtra>

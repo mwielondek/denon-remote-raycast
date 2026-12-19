@@ -44,3 +44,16 @@ it.each([
   await sendVolumeSteps(prefs, steps);
   expect(sendCommand).toHaveBeenCalledExactlyOnceWith(prefs, target);
 });
+
+it.each([
+  "PWON",
+  "PWSTANDBY",
+  "MUON",
+  "MUOFF",
+  "MVDOWN",
+  "SICD",
+  "SISERVER",
+] as const)("dispatches menu control %s once", async (command) => {
+  await sendControl(prefs, command);
+  expect(sendCommand).toHaveBeenCalledExactlyOnceWith(prefs, command);
+});
