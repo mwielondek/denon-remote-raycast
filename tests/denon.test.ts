@@ -118,7 +118,9 @@ describe("sendCommands", () => {
     const received: string[] = [];
     const endpoint = await startServer((socket, data) => {
       received.push(data);
-      socket.write(data);
+      if (data === "PW?\r") socket.write("PW?\rPWON\rMV11\r");
+      if (data === "MV?\r") socket.write("MV09\rMVMAX 60\r");
+      if (data === "MU?\r") socket.write("MUOFF\r");
 
       if (received.length === 3) {
         socket.end();
@@ -127,7 +129,7 @@ describe("sendCommands", () => {
 
     await expect(
       sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?", "MV?", "MU?"]),
-    ).resolves.toEqual(["PW?", "MV?", "MU?"]);
+    ).resolves.toEqual(["PWON", "MV09", "MUOFF"]);
     expect(received).toEqual(["PW?\r", "MV?\r", "MU?\r"]);
   });
 
@@ -161,9 +163,7 @@ describe("sendCommands", () => {
 
     await expect(
       sendCommands({ ...endpoint, timeoutMs: 1000 }, ["PW?"]),
-    ).rejects.toThrow(
-      "Connection closed before Denon CEOL receiver responded",
-    );
+    ).rejects.toThrow("Connection closed before Denon CEOL receiver responded");
   });
 });
 

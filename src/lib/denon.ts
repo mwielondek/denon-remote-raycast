@@ -63,34 +63,14 @@ export async function sendCommand(
   });
 }
 
-function findLastResponseWithPrefix(
-  responses: string[],
-  prefix: string,
-): string | undefined {
-  for (let index = responses.length - 1; index >= 0; index -= 1) {
-    const response = responses[index];
-
-    if (response?.toUpperCase().startsWith(prefix)) {
-      return response;
-    }
-  }
-
-  return undefined;
-}
-
 export async function queryStatus(
   endpoint: DenonEndpoint,
 ): Promise<DenonStatus> {
-  const responses = await queryStatusResponses(endpoint);
-
-  const powerResponse = findLastResponseWithPrefix(responses, "PW");
-  const volumeResponse = findLastResponseWithPrefix(responses, "MV");
-  const muteResponse = findLastResponseWithPrefix(responses, "MU");
-
+  const [power, volume, mute] = await queryStatusResponses(endpoint);
   return {
-    power: parsePowerStatus(powerResponse ?? ""),
-    volume: parseVolumeStatus(volumeResponse ?? ""),
-    muted: parseMuteStatus(muteResponse ?? ""),
+    power: parsePowerStatus(power),
+    volume: parseVolumeStatus(volume),
+    muted: parseMuteStatus(mute),
   };
 }
 
@@ -167,62 +147,34 @@ export function sendCommands(
       socket.write(withCarriageReturn(command));
     }
 
-    function responseMatchesCommand(
-      response: string,
-      command: DenonCommand,
-    ): boolean {
-      if (command.startsWith("PW")) {
-        return response.startsWith("PW");
-      }
-
-      if (command.startsWith("MV")) {
-        return response.startsWith("MV");
-      }
-
-      if (command.startsWith("MU")) {
-        return response.startsWith("MU");
-      }
-
-      return false;
-    }
-
-    function processResponseLine(response: string) {
-      const cleanedResponse = response.trim();
-
-      if (!cleanedResponse) {
-        return;
-      }
-
-      responses.push(cleanedResponse);
-
-      const command = commands[commandIndex];
-      if (
-        command &&
-        responseMatchesCommand(cleanedResponse.toUpperCase(), command)
-      ) {
-        commandIndex += 1;
+    function responseMatchesCommand(response: string, command: DenonCommand) {
+      switch (command) {
+        case DENON_COMMANDS.queryPower:
+          return parsePowerStatus(response) !== "unknown";
+        case DENON_COMMANDS.queryVolume:
+          return parseVolumeStatus(response) !== null;
+        case DENON_COMMANDS.queryMute:
+          return parseMuteStatus(response) !== null;
+        default:
+          return false;
       }
     }
 
     socket.on("connect", writeNextCommand);
 
     socket.on("data", (data: string) => {
-      const previousCommandIndex = commandIndex;
       responseBuffer += data;
 
       const parts = responseBuffer.split(/\r\n?|\n/);
       responseBuffer = parts.pop() ?? "";
 
-      for (const part of parts) {
-        processResponseLine(part);
-      }
-
-      if (commandIndex >= commands.length) {
-        finish();
-        return;
-      }
-
-      if (commandIndex > previousCommandIndex) {
+      // A packet may also contain unsolicited updates or command echoes.
+      const reply = parts.find((line) =>
+        responseMatchesCommand(line, commands[commandIndex]),
+      );
+      if (reply !== undefined) {
+        responses.push(reply.trim());
+        commandIndex += 1;
         writeNextCommand();
       }
     });
