@@ -1,3 +1,5 @@
+export const VOLUME_PAUSE_MS = 180;
+
 // Take the accumulated steps only once the receiver is available.
 export function createVolumeBatch(schedule: (take: () => number) => void) {
   let steps = 0;
@@ -18,7 +20,7 @@ export function createVolumeBatch(schedule: (take: () => number) => void) {
         timer = setTimeout(() => {
           queued = true;
           schedule(take);
-        }, 180);
+        }, VOLUME_PAUSE_MS);
     },
     cancel() {
       clearTimeout(timer);

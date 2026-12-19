@@ -1,6 +1,5 @@
-import { runNoViewCommand } from "./lib/command-feedback";
-import { DENON_COMMANDS } from "./lib/format";
+import { runVolumeShortcut } from "./lib/command-feedback";
 
 export default async function Command() {
-  await runNoViewCommand(DENON_COMMANDS.volumeDown, "Volume down sent");
+  await runVolumeShortcut(-1);
 }
