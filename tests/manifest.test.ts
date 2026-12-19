@@ -99,7 +99,7 @@ describe("Raycast manifest", () => {
         name: "minutes",
         type: "text",
         placeholder: "off or 1-120 minutes",
-        required: true,
+        required: false,
       }),
     ]);
   });

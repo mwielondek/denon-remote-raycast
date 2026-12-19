@@ -16,6 +16,6 @@ Run `npm ci`, `npm test`, `npm run lint` and `npm run build` before starting `np
 3. Open a development command, press the hotkey and enable **Save to Metadata**. Raycast hides development indicators.
 4. Review the PNGs in the top-level `metadata/` folder. Each should be 2000 × 1250 pixels. Keep three to six images.
 
-Start with **Set Input** showing starred favorites, **Remote** with live readings and **Set Sleep Timer** opened from the menu bar. Capture the timer form before submitting. Skip Discover if it exposes a private address or device name.
+Start with **Set Input** showing starred favorites, **Remote** with live readings and **Set Sleep Timer** opened from the menu bar. Capture the timer presets before submitting. Skip Discover if it exposes a private address or device name.
 
 See [Raycast’s Store guide](https://developers.raycast.com/basics/prepare-an-extension-for-store#adding-screenshots).

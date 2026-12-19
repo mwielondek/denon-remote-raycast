@@ -48,7 +48,7 @@ If you do not know the receiver IP address, run the Discover command first. It c
 
 ## Remote
 
-Open Remote to see the current input, volume, mute and power. Press Return on a row to use it. Use ⌘↑ and ⌘↓ for volume steps, ⌘R to refresh and ⌘K for actions. Favorite inputs appear below the controls. Sleep Timer shows the allowed duration range, not a reading from the receiver.
+Open Remote to see the current input, volume, mute and power. Press Return on a row to use it. Use ⌘↑ and ⌘↓ for volume steps, ⌘R to refresh and ⌘K for actions. Favorite inputs appear below the controls. Sleep Timer offers presets and custom durations. The receiver’s remaining time is unavailable.
 
 Volume Up reads the receiver before sending a capped level. Wait for the refresh before pressing again. The extension retries a refused connection once before sending an action. If a command times out after sending, refresh before trying again.
 
@@ -62,7 +62,7 @@ Use Set Input to choose which inputs appear in the menu bar. Press ⌘F to add o
 
 ## Sleep Timer
 
-Set Sleep Timer accepts `off` or any whole-minute duration from `1` to `120`. The menu bar has one Sleep Timer item in the Controls section; selecting it opens Set Sleep Timer so you can enter the duration there.
+Leave the argument empty for presets or type a custom duration. Set Sleep Timer accepts `off` or any whole-minute duration from `1` to `120`. The menu bar has one Sleep Timer item in the Controls section; selecting it opens Set Sleep Timer so you can enter the duration there.
 
 ## Discovery
 

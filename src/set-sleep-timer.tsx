@@ -1,15 +1,15 @@
 import {
   Action,
   ActionPanel,
-  Form,
   Icon,
   LaunchProps,
+  List,
   PopToRootType,
   closeMainWindow,
   showToast,
   Toast,
 } from "@raycast/api";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { sendCommand } from "./lib/denon";
 import {
   DenonSleepTimerValue,
@@ -18,74 +18,53 @@ import {
 } from "./lib/format";
 import { getControlPreferences } from "./lib/preferences";
 
-interface Values {
-  minutes: string;
-}
+const presets: DenonSleepTimerValue[] = ["15", "30", "45", "60", "90", "120"];
 
-interface Arguments {
-  minutes?: string;
-}
-
-function getErrorMessage(caught: unknown): string {
-  return caught instanceof Error ? caught.message : "Unknown error";
-}
-
-function findSleepTimerLabel(value: DenonSleepTimerValue): string {
-  if (value === "off") {
-    return "Off";
-  }
-
+function label(value: DenonSleepTimerValue) {
+  if (value === "off") return "Turn Off Sleep Timer";
   return `${value} ${value === "1" ? "minute" : "minutes"}`;
 }
 
-export default function Command(props: LaunchProps<{ arguments: Arguments }>) {
-  return <SleepTimerForm inlineMinutes={props.arguments?.minutes} />;
+export default function Command(
+  props: LaunchProps<{ arguments: { minutes?: string } }>,
+) {
+  return <SleepTimerPicker inlineMinutes={props.arguments?.minutes} />;
 }
 
-export function SleepTimerForm({ inlineMinutes }: { inlineMinutes?: string }) {
-  const [sending, setSending] = useState(inlineMinutes !== undefined);
-  const [minutesError, setMinutesError] = useState<string | undefined>();
+export function SleepTimerPicker({
+  inlineMinutes,
+}: {
+  inlineMinutes?: string;
+}) {
+  const [search, setSearch] = useState(inlineMinutes ?? "");
+  const [sending, setSending] = useState(false);
+  const started = useRef(false);
 
-  const setSleepTimer = useCallback(
-    async (rawMinutes: string, options?: { closeAfterSuccess?: boolean }) => {
+  const send = useCallback(
+    async (minutes: DenonSleepTimerValue, close = false) => {
       setSending(true);
-      let minutes: DenonSleepTimerValue;
-
-      try {
-        minutes = parseSleepTimerInput(rawMinutes);
-      } catch (caught) {
-        const message = getErrorMessage(caught);
-        setSending(false);
-        setMinutesError(message);
-        await showToast({
-          style: Toast.Style.Failure,
-          title: "Could not set sleep timer",
-          message,
-        });
-        return;
-      }
-
       try {
         await sendCommand(
           await getControlPreferences(),
           formatSleepTimerCommand(minutes),
         );
-        await showToast({
-          style: Toast.Style.Success,
-          title: `Sleep timer ${findSleepTimerLabel(minutes)} sent`,
-        });
-        if (options?.closeAfterSuccess) {
+        await showToast(
+          Toast.Style.Success,
+          minutes === "off"
+            ? "Timer cancellation sent"
+            : `Sleep timer sent · ${label(minutes)}`,
+        );
+        if (close)
           await closeMainWindow({
             clearRootSearch: true,
             popToRootType: PopToRootType.Immediate,
           });
-        }
-      } catch (caught) {
-        await showToast({
-          style: Toast.Style.Failure,
-          title: "Could not set sleep timer",
-          message: getErrorMessage(caught),
-        });
+      } catch (error) {
+        await showToast(
+          Toast.Style.Failure,
+          "Could not set sleep timer",
+          error instanceof Error ? error.message : "Check the receiver",
+        );
       } finally {
         setSending(false);
       }
@@ -93,37 +72,65 @@ export function SleepTimerForm({ inlineMinutes }: { inlineMinutes?: string }) {
     [],
   );
 
-  useEffect(() => {
-    if (inlineMinutes === undefined) {
-      return;
+  const custom = search.trim() !== "";
+  let choices = presets;
+  if (custom) {
+    try {
+      choices = [parseSleepTimerInput(search)];
+    } catch {
+      choices = [];
     }
+  }
 
-    void setSleepTimer(inlineMinutes, { closeAfterSuccess: true });
-  }, [inlineMinutes, setSleepTimer]);
+  useEffect(() => {
+    if (started.current || !inlineMinutes?.trim()) return;
+    started.current = true;
+    try {
+      void send(parseSleepTimerInput(inlineMinutes), true);
+    } catch {
+      /* The empty view explains how to correct the duration. */
+    }
+  }, [inlineMinutes, send]);
+
+  function row(value: DenonSleepTimerValue) {
+    const off = value === "off";
+    return (
+      <List.Item
+        key={value}
+        title={label(value)}
+        icon={off ? Icon.XMarkCircle : Icon.Clock}
+        actions={
+          sending ? undefined : (
+            <ActionPanel>
+              <Action
+                title={off ? "Cancel Timer" : "Set Sleep Timer"}
+                icon={Icon.Moon}
+                onAction={() => send(value)}
+              />
+            </ActionPanel>
+          )
+        }
+      />
+    );
+  }
 
   return (
-    <Form
+    <List
       isLoading={sending}
-      actions={
-        !sending ? (
-          <ActionPanel>
-            <Action.SubmitForm
-              icon={Icon.Clock}
-              title="Set Sleep Timer"
-              onSubmit={(values: Values) => void setSleepTimer(values.minutes)}
-            />
-          </ActionPanel>
-        ) : undefined
-      }
+      filtering={false}
+      searchText={search}
+      onSearchTextChange={setSearch}
+      searchBarPlaceholder="Enter 1–120 minutes or type off"
     >
-      <Form.TextField
-        id="minutes"
-        title="Duration"
-        defaultValue={inlineMinutes}
-        placeholder="off or 1-120 minutes"
-        error={minutesError}
-        onChange={() => setMinutesError(undefined)}
+      <List.EmptyView
+        icon={Icon.Clock}
+        title="Choose 1–120 minutes"
+        description="Enter a whole number or type off to cancel the timer."
       />
-    </Form>
+      <List.Section title={custom ? "Your Choice" : "Standby After"}>
+        {choices.map(row)}
+      </List.Section>
+      {!custom && <List.Section title="Cancel">{row("off")}</List.Section>}
+    </List>
   );
 }

@@ -19,7 +19,7 @@ import {
 import { getMenuBarInputActions } from "./lib/menu-bar-actions";
 import { useReceiver } from "./lib/use-receiver";
 import { InputPicker } from "./set-input";
-import { SleepTimerForm } from "./set-sleep-timer";
+import { SleepTimerPicker } from "./set-sleep-timer";
 
 type Receiver = ReturnType<typeof useReceiver>;
 
@@ -185,12 +185,12 @@ export default function Command() {
           <List.Item
             title="Sleep Timer"
             icon={Icon.Clock}
-            accessories={[{ text: "Off or 1–120 min" }]}
+            accessories={[{ text: "Choose duration" }]}
             actions={panel(
               <Action.Push
                 title="Set Sleep Timer"
                 icon={Icon.Clock}
-                target={<SleepTimerForm />}
+                target={<SleepTimerPicker />}
               />,
             )}
           />
