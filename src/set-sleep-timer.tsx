@@ -19,7 +19,7 @@ import {
   parseSleepTimerInput,
 } from "./lib/format";
 import { getControlPreferences } from "./lib/preferences";
-
+import { useSleepTimer } from "./lib/use-sleep-timer";
 import { timerDeadline, timerKey } from "./lib/sleep-timer";
 
 const presets: DenonSleepTimerValue[] = ["15", "30", "45", "60", "90", "120"];
@@ -42,6 +42,7 @@ export function SleepTimerPicker({
   onSent?: (deadline: number) => void;
   inlineMinutes?: string;
 }) {
+  const { minutes: remaining, setDeadline } = useSleepTimer();
   const { pop } = useNavigation();
   const [search, setSearch] = useState(inlineMinutes ?? "");
   const [sending, setSending] = useState(false);
@@ -54,6 +55,7 @@ export function SleepTimerPicker({
         const prefs = await getControlPreferences();
         await sendCommand(prefs, formatSleepTimerCommand(minutes));
         const deadline = timerDeadline(minutes);
+        setDeadline(deadline);
         onSent?.(deadline);
         if (onSent) pop();
         try {
@@ -86,7 +88,7 @@ export function SleepTimerPicker({
         setSending(false);
       }
     },
-    [onSent, pop],
+    [onSent, pop, setDeadline],
   );
 
   const custom = search.trim() !== "";
@@ -144,7 +146,10 @@ export function SleepTimerPicker({
         title="Choose 1–120 minutes"
         description="Enter a whole number or type off to cancel the timer."
       />
-      <List.Section title={custom ? "Your Choice" : "Standby After"}>
+      <List.Section
+        subtitle={remaining > 0 ? `≈ ${remaining} min left` : undefined}
+        title={custom ? "Your Choice" : "Standby After"}
+      >
         {choices.map(row)}
       </List.Section>
       {!custom && <List.Section title="Cancel">{row("off")}</List.Section>}

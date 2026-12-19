@@ -4,12 +4,12 @@ import type { DenonStatus } from "./format";
 import { getControlPreferences } from "./preferences";
 import { remainingMinutes, timerKey } from "./sleep-timer";
 
-export function useSleepTimer(status: DenonStatus | null) {
+export function useSleepTimer(status?: DenonStatus | null) {
   const [deadline, setDeadline] = useState(0);
   const [minutes, setMinutes] = useState(0);
 
   useEffect(() => {
-    if (!status) return;
+    if (status === null) return;
     let active = true;
     async function load() {
       const key = timerKey(await getControlPreferences());

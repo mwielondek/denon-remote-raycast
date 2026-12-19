@@ -62,7 +62,7 @@ Use Set Input to choose which inputs appear in the menu bar. Press ⌘F to add o
 
 ## Sleep Timer
 
-Leave the argument empty for presets or type a custom duration. Set Sleep Timer accepts `off` or any whole-minute duration from `1` to `120`. The menu bar has one Sleep Timer item in the Controls section; selecting it opens Set Sleep Timer so you can enter the duration there.
+Leave the argument empty to see the estimated time left and presets or type a custom duration. Set Sleep Timer accepts `off` or any whole-minute duration from `1` to `120`. The menu bar has one Sleep Timer item in the Controls section; selecting it opens Set Sleep Timer so you can enter the duration there.
 
 ## Discovery
 
