@@ -68,15 +68,44 @@ afterEach(() => {
 });
 
 describe("discoverViaSsdp", () => {
+  it("ignores malformed and third-party locations and refuses redirects", async () => {
+    mockDgram((socket) => {
+      for (const host of ["other.local", "[", "192.168.1.32"]) {
+        socket.emit(
+          "message",
+          Buffer.from(ssdpResponse.replace("192.168.1.32", host)),
+          { address: "192.168.1.32" },
+        );
+      }
+    });
+    const fetchDescription = vi.fn(async () => ({
+      ok: false,
+      text: async () => descriptionXml,
+    }));
+    vi.stubGlobal("fetch", fetchDescription);
+    const { discoverViaSsdp } = await import("../src/lib/discovery");
+    await expect(discoverViaSsdp(5)).resolves.toEqual([]);
+    expect(fetchDescription).toHaveBeenCalledExactlyOnceWith(
+      "http://192.168.1.32:8080/description.xml",
+      expect.objectContaining({ redirect: "error" }),
+    );
+  });
+
   it("waits for pending device-description fetches before returning", async () => {
     mockDgram((socket) => {
-      setTimeout(() => socket.emit("message", Buffer.from(ssdpResponse)), 0);
+      setTimeout(
+        () =>
+          socket.emit("message", Buffer.from(ssdpResponse), {
+            address: "192.168.1.32",
+          }),
+        0,
+      );
     });
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
-        return { text: async () => descriptionXml };
+        return { ok: true, text: async () => descriptionXml };
       }),
     );
 
@@ -97,12 +126,18 @@ describe("discoverViaSsdp", () => {
 describe("discoverDenonDevices", () => {
   it("merges SSDP and Bonjour candidates instead of stopping after SSDP", async () => {
     mockDgram((socket) => {
-      setTimeout(() => socket.emit("message", Buffer.from(ssdpResponse)), 0);
+      setTimeout(
+        () =>
+          socket.emit("message", Buffer.from(ssdpResponse), {
+            address: "192.168.1.32",
+          }),
+        0,
+      );
     });
     mockBonjour("Denon AirPlay");
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ text: async () => descriptionXml })),
+      vi.fn(async () => ({ ok: true, text: async () => descriptionXml })),
     );
 
     const discovery = await import("../src/lib/discovery");

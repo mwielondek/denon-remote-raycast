@@ -96,8 +96,11 @@ async function addSsdpCandidateFromLocation(
 ) {
   try {
     const response = await fetch(location, {
+      redirect: "error",
       signal: AbortSignal.timeout(1500),
     });
+
+    if (!response.ok) return;
 
     const xml = await response.text();
     const candidate = parseDeviceDescription(location, xml);
@@ -130,10 +133,25 @@ export async function discoverViaSsdp(
       reject(error);
     });
 
-    socket.on("message", async (message) => {
+    socket.on("message", (message, sender) => {
       const location = extractSsdpLocation(message.toString("utf8"));
 
       if (!location || seenLocations.has(location)) {
+        return;
+      }
+
+      // Only request the description from the device that replied.
+      try {
+        const url = new URL(location);
+        if (
+          !["http:", "https:"].includes(url.protocol) ||
+          url.hostname !== sender.address ||
+          url.username ||
+          url.password
+        ) {
+          return;
+        }
+      } catch {
         return;
       }
 
