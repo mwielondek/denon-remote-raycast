@@ -129,7 +129,7 @@ export default function Command() {
         />
       )}
       {status && (
-        <List.Section title="Denon CEOL" subtitle={on ? "Power on" : "Standby"}>
+        <List.Section title="Denon CEOL" subtitle="⌘↑ louder · ⌘↓ quieter">
           <List.Item
             title="Volume"
             icon={Icon.SpeakerHigh}
@@ -153,7 +153,13 @@ export default function Command() {
               <Action.Push
                 title="Choose Input"
                 icon={Icon.Switch}
-                target={<InputPicker onChange={refresh} />}
+                target={
+                  <InputPicker
+                    current={status.input}
+                    onSwitch={refresh}
+                    onFavorites={receiver.setFavorites}
+                  />
+                }
               />,
             )}
           />

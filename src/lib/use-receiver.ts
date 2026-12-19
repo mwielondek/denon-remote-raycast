@@ -84,5 +84,14 @@ export function useReceiver() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-  return { status, favorites, loading, error, limit, refresh, run: update };
+  return {
+    status,
+    favorites,
+    setFavorites,
+    loading,
+    error,
+    limit,
+    refresh,
+    run: update,
+  };
 }

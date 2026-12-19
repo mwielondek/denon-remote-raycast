@@ -58,7 +58,7 @@ Set Input supports common DRA-N5/RCD-N8 inputs: Internet Radio, Music Server, Sp
 
 It also includes RCD-N8-only inputs: CD, FM, AM, and DAB. Regional services such as Last.fm, Pandora, and SiriusXM are intentionally excluded from this first store release because they are not tested.
 
-Use Set Input to choose which inputs appear in the menu bar. Each input has an Add to Menu Bar Favorites action; favorited inputs show a star on the right side of the Set Input list. The menu bar only shows favorited inputs, and it hides the Inputs section when no inputs are favorited.
+Use Set Input to choose which inputs appear in the menu bar. Press ⌘F to add or remove a favorite. A star marks favorites and a Current label identifies the active input. The menu bar only shows favorited inputs, and it hides the Inputs section when no inputs are favorited.
 
 ## Sleep Timer
 

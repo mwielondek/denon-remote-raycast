@@ -1,14 +1,17 @@
 import {
   Action,
   ActionPanel,
+  Color,
   Icon,
   List,
   showToast,
   Toast,
+  useNavigation,
 } from "@raycast/api";
 import { useEffect, useState } from "react";
-import { sendCommand } from "./lib/denon";
+import { sendCommand, sendCommands } from "./lib/denon";
 import {
+  DENON_COMMANDS,
   DENON_INPUT_OPTIONS,
   DenonInput,
   formatInputCommand,
@@ -20,120 +23,167 @@ import {
 } from "./lib/input-favorites";
 import { getControlPreferences } from "./lib/preferences";
 
-function getErrorMessage(caught: unknown): string {
-  return caught instanceof Error ? caught.message : "Unknown error";
+const icons: Record<DenonInput, Icon> = {
+  IRADIO: Icon.Livestream,
+  SERVER: Icon.HardDrive,
+  SPOTIFY: Icon.Music,
+  IPOD: Icon.Mobile,
+  USB: Icon.HardDrive,
+  AUXB: Icon.Plug,
+  AUXD: Icon.Waveform,
+  PORTABLE_IN: Icon.Headphones,
+  CD: Icon.Music,
+  FM: Icon.FullSignal,
+  AM: Icon.FullSignal,
+  DAB: Icon.Livestream,
+};
+
+const groups: Record<string, DenonInput[]> = {
+  Network: ["IRADIO", "SERVER", "SPOTIFY"],
+  "Connected Devices": ["IPOD", "USB", "AUXB", "AUXD", "PORTABLE_IN"],
+  "RCD-N8 Only": ["CD", "FM", "AM", "DAB"],
+};
+
+async function readInput() {
+  const [reply] = await sendCommands(await getControlPreferences(), [
+    DENON_COMMANDS.queryInput,
+  ]);
+  return reply.slice(2).trim().toUpperCase();
 }
 
 export default function Command() {
   return <InputPicker />;
 }
 
-export function InputPicker({ onChange }: { onChange?: () => Promise<void> }) {
-  const [favoriteInputs, setFavoriteInputState] = useState<DenonInput[]>([]);
-  const [isLoadingFavorites, setIsLoadingFavorites] = useState(true);
+interface PickerProps {
+  current?: string;
+  onSwitch?: () => Promise<void>;
+  onFavorites?: (values: DenonInput[]) => void;
+}
+
+export function InputPicker({ current, onSwitch, onFavorites }: PickerProps) {
+  const { pop } = useNavigation();
+  const [active, setActive] = useState(current);
+  const [favorites, setFavorites] = useState<DenonInput[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadFavoriteInputs() {
-      try {
-        setFavoriteInputState(await getFavoriteInputs());
-      } catch (caught) {
-        await showToast({
-          style: Toast.Style.Failure,
-          title: "Could not load input favorites",
-          message: getErrorMessage(caught),
-        });
-      } finally {
-        setIsLoadingFavorites(false);
-      }
+    async function load() {
+      const [saved, input] = await Promise.allSettled([
+        getFavoriteInputs(),
+        current ?? readInput(),
+      ]);
+      if (saved.status === "fulfilled") setFavorites(saved.value);
+      else await showToast(Toast.Style.Failure, "Could not load favorites");
+      if (input.status === "fulfilled") setActive(input.value);
+      setLoading(false);
     }
+    void load();
+  }, [current]);
 
-    void loadFavoriteInputs();
-  }, []);
-
-  async function setInput(input: (typeof DENON_INPUT_OPTIONS)[number]) {
+  async function select(value: DenonInput) {
+    setLoading(true);
     try {
       await sendCommand(
         await getControlPreferences(),
-        formatInputCommand(input.value),
+        formatInputCommand(value),
       );
-      await onChange?.();
-      await showToast({
-        style: Toast.Style.Success,
-        title: `Input switch to ${input.label} sent`,
-      });
-    } catch (caught) {
-      await showToast({
-        style: Toast.Style.Failure,
-        title: `Could not set input to ${input.label}`,
-        message: getErrorMessage(caught),
-      });
+      if (onSwitch) {
+        pop();
+        await onSwitch();
+        return;
+      }
+      const actual = await readInput().catch(() => undefined);
+      setActive(actual);
+      if (actual !== value)
+        await showToast(
+          Toast.Style.Failure,
+          "Input change unconfirmed",
+          "Check the receiver before trying again.",
+        );
+      else await showToast(Toast.Style.Success, "Input changed");
+    } catch (error) {
+      await showToast(
+        Toast.Style.Failure,
+        "Could not switch input",
+        String(error),
+      );
+    } finally {
+      setLoading(false);
     }
   }
 
-  async function toggleInputFavorite(input: DenonInput, label: string) {
-    const nextFavorites = toggleFavoriteInput(favoriteInputs, input);
-
+  async function toggle(value: DenonInput) {
+    const next = toggleFavoriteInput(favorites, value);
     try {
-      await setFavoriteInputs(nextFavorites);
-      setFavoriteInputState(nextFavorites);
-      await onChange?.();
-      await showToast({
-        style: Toast.Style.Success,
-        title: nextFavorites.includes(input)
-          ? `Added ${label} to menu bar`
-          : `Removed ${label} from menu bar`,
-      });
-    } catch (caught) {
-      await showToast({
-        style: Toast.Style.Failure,
-        title: `Could not update ${label}`,
-        message: getErrorMessage(caught),
-      });
+      await setFavoriteInputs(next);
+      setFavorites(next);
+      onFavorites?.(next);
+    } catch {
+      await showToast(Toast.Style.Failure, "Could not save favorites");
     }
   }
 
   return (
     <List
-      isLoading={isLoadingFavorites}
-      searchBarPlaceholder="Search Denon CEOL inputs"
+      isLoading={loading}
+      searchBarPlaceholder="Search inputs · ⌘F to toggle favorite"
     >
-      {DENON_INPUT_OPTIONS.map((input) => {
-        const isFavorite = favoriteInputs.includes(input.value);
-
-        return (
-          <List.Item
-            key={input.value}
-            icon={Icon.Switch}
-            title={input.label}
-            subtitle={input.description}
-            accessories={
-              isFavorite
-                ? [{ icon: Icon.Star, tooltip: "Shown in menu bar" }]
-                : []
-            }
-            actions={
-              <ActionPanel>
-                <Action
-                  title="Set Input"
-                  icon={Icon.Switch}
-                  onAction={() => void setInput(input)}
-                />
-                <Action
-                  title={
-                    isFavorite
-                      ? "Remove from Menu Bar Favorites"
-                      : "Add to Menu Bar Favorites"
-                  }
-                  icon={isFavorite ? Icon.StarDisabled : Icon.Star}
-                  onAction={() =>
-                    void toggleInputFavorite(input.value, input.label)
-                  }
-                />
-              </ActionPanel>
-            }
-          />
-        );
-      })}
+      {Object.entries(groups).map(([title, values]) => (
+        <List.Section key={title} title={title}>
+          {DENON_INPUT_OPTIONS.filter((input) =>
+            values.includes(input.value),
+          ).map(({ value, label }) => {
+            const favorite = favorites.includes(value);
+            const accessories: List.Item.Accessory[] = [];
+            if (favorite)
+              accessories.push({
+                icon: { source: Icon.Star, tintColor: Color.Yellow },
+                tooltip: "Favorite",
+              });
+            if (active === value)
+              accessories.push({
+                tag: { value: "Current", color: Color.Green },
+              });
+            return (
+              <List.Item
+                key={value}
+                title={label}
+                icon={icons[value]}
+                subtitle={
+                  value === "AM"
+                    ? "Japan only"
+                    : value === "AUXB"
+                      ? "Analog In 1 on RCD-N8"
+                      : undefined
+                }
+                accessories={accessories}
+                actions={
+                  loading ? undefined : (
+                    <ActionPanel>
+                      <Action
+                        title="Set Input"
+                        icon={Icon.Switch}
+                        onAction={() => select(value)}
+                      />
+                      <Action
+                        title={
+                          favorite
+                            ? "Remove from Favorites"
+                            : "Add to Favorites"
+                        }
+                        icon={favorite ? Icon.StarDisabled : Icon.Star}
+                        shortcut={{ modifiers: ["cmd"], key: "f" }}
+                        onAction={() => toggle(value)}
+                      />
+                    </ActionPanel>
+                  )
+                }
+              />
+            );
+          })}
+        </List.Section>
+      ))}
     </List>
   );
 }
