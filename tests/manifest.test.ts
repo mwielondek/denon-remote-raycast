@@ -49,9 +49,7 @@ describe("Raycast manifest", () => {
         expect.objectContaining({
           name: "host",
           required: false,
-          description: expect.stringContaining(
-            "exists only so Discover can run",
-          ),
+          description: expect.stringContaining("Leave this blank"),
           placeholder: "Leave empty",
         }),
       ],

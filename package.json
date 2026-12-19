@@ -111,7 +111,7 @@
         {
           "name": "host",
           "title": "Host",
-          "description": "Ignore this field. It exists only so Discover can run before the required Host preference is configured.",
+          "description": "Leave this blank. Set Host in extension preferences after choosing a receiver.",
           "type": "textfield",
           "required": false,
           "placeholder": "Leave empty"
@@ -130,7 +130,7 @@
     {
       "name": "host",
       "title": "Host",
-      "description": "IP address or hostname of the Denon CEOL receiver. Commands are blocked until this is set. If you do not know it, run Discover first and copy the host from the matching receiver.",
+      "description": "Receiver IP address or hostname. Commands are blocked until this is set. Run Discover to copy it.",
       "type": "textfield",
       "required": true,
       "placeholder": "Run Discover if you do not know this"
