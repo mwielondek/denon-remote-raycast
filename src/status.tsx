@@ -17,6 +17,7 @@ import {
   parseSetVolumeInput,
 } from "./lib/format";
 import { getMenuBarInputActions } from "./lib/menu-bar-actions";
+import { useSleepTimer } from "./lib/use-sleep-timer";
 import { useReceiver } from "./lib/use-receiver";
 import { InputPicker } from "./set-input";
 import { SleepTimerPicker } from "./set-sleep-timer";
@@ -66,6 +67,7 @@ function VolumeForm({ receiver }: { receiver: Receiver }) {
 export default function Command() {
   const receiver = useReceiver();
   const { status, favorites, loading, error, limit, refresh, run } = receiver;
+  const timer = useSleepTimer(status);
   const on = status?.power === "on";
   const muted = status?.muted;
   const inputs = getMenuBarInputActions(favorites);
@@ -185,12 +187,24 @@ export default function Command() {
           <List.Item
             title="Sleep Timer"
             icon={Icon.Clock}
-            accessories={[{ text: "Choose duration" }]}
+            accessories={
+              timer.minutes > 0
+                ? [
+                    {
+                      tag: {
+                        value: `≈ ${timer.minutes} min left`,
+                        color: Color.Blue,
+                      },
+                      tooltip: "Estimated from the last timer sent by Raycast",
+                    },
+                  ]
+                : [{ text: "Choose duration" }]
+            }
             actions={panel(
               <Action.Push
                 title="Set Sleep Timer"
                 icon={Icon.Clock}
-                target={<SleepTimerPicker />}
+                target={<SleepTimerPicker onSent={timer.setDeadline} />}
               />,
             )}
           />

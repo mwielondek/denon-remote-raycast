@@ -3,6 +3,8 @@ import {
   ActionPanel,
   Icon,
   LaunchProps,
+  LocalStorage,
+  useNavigation,
   List,
   PopToRootType,
   closeMainWindow,
@@ -17,6 +19,8 @@ import {
   parseSleepTimerInput,
 } from "./lib/format";
 import { getControlPreferences } from "./lib/preferences";
+
+import { timerDeadline, timerKey } from "./lib/sleep-timer";
 
 const presets: DenonSleepTimerValue[] = ["15", "30", "45", "60", "90", "120"];
 
@@ -33,9 +37,12 @@ export default function Command(
 
 export function SleepTimerPicker({
   inlineMinutes,
+  onSent,
 }: {
+  onSent?: (deadline: number) => void;
   inlineMinutes?: string;
 }) {
+  const { pop } = useNavigation();
   const [search, setSearch] = useState(inlineMinutes ?? "");
   const [sending, setSending] = useState(false);
   const started = useRef(false);
@@ -44,16 +51,26 @@ export function SleepTimerPicker({
     async (minutes: DenonSleepTimerValue, close = false) => {
       setSending(true);
       try {
-        await sendCommand(
-          await getControlPreferences(),
-          formatSleepTimerCommand(minutes),
-        );
-        await showToast(
-          Toast.Style.Success,
-          minutes === "off"
-            ? "Timer cancellation sent"
-            : `Sleep timer sent · ${label(minutes)}`,
-        );
+        const prefs = await getControlPreferences();
+        await sendCommand(prefs, formatSleepTimerCommand(minutes));
+        const deadline = timerDeadline(minutes);
+        onSent?.(deadline);
+        if (onSent) pop();
+        try {
+          if (deadline) await LocalStorage.setItem(timerKey(prefs), deadline);
+          else await LocalStorage.removeItem(timerKey(prefs));
+          await showToast(
+            Toast.Style.Success,
+            minutes === "off"
+              ? "Timer cancellation sent"
+              : `Sleep timer sent · ${label(minutes)}`,
+          );
+        } catch {
+          await showToast(
+            Toast.Style.Failure,
+            "Timer sent, but estimate could not be saved",
+          );
+        }
         if (close)
           await closeMainWindow({
             clearRootSearch: true,
@@ -69,7 +86,7 @@ export function SleepTimerPicker({
         setSending(false);
       }
     },
-    [],
+    [onSent, pop],
   );
 
   const custom = search.trim() !== "";
