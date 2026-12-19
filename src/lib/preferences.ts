@@ -44,7 +44,7 @@ export function parseControlPreferences(
   const port = parseIntegerPreference("Port", raw.port, 23);
   const timeoutMs = parseIntegerPreference("Timeout", raw.timeoutMs, 1500);
   const maxSetVolume = parseIntegerPreference(
-    "Maximum Set Volume",
+    "Maximum Volume",
     raw.maxSetVolume,
     25,
   );
@@ -58,7 +58,7 @@ export function parseControlPreferences(
   }
 
   if (maxSetVolume < 0 || maxSetVolume > 60) {
-    throw new Error("Maximum Set Volume must be between 0 and 60");
+    throw new Error("Maximum Volume must be between 0 and 60");
   }
 
   return { host, port, timeoutMs, maxSetVolume };

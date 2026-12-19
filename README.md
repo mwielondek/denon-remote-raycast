@@ -29,7 +29,7 @@ If you do not know the receiver IP address, run the Discover command first. It c
 - Host: required IP address or hostname of the Denon CEOL receiver. Commands are blocked until this is set; use Discover first if you do not know it.
 - Port: defaults to `23`, the Denon TCP control port.
 - Timeout: defaults to `1500` ms.
-- Maximum Set Volume: defaults to `25` as a safety cap for direct volume changes.
+- Maximum Volume: defaults to `25` as a safety cap for Set Volume and Volume Up. Volume Down works even above the limit.
 
 ## Commands
 
@@ -77,4 +77,4 @@ This extension only talks to the receiver host you configure, plus local-network
 - If commands fail, confirm the receiver and Mac are on the same LAN.
 - If Power on fails from standby, enable Network Standby on the receiver.
 - If the receiver IP changes, set a DHCP reservation in your router and update the Host preference.
-- If direct Set Volume is blocked, raise the Maximum Set Volume preference intentionally. The protocol supports `0` to `60`, but the extension defaults to a safer maximum of `25`.
+- If direct Set Volume is blocked, raise the Maximum Volume preference intentionally. The protocol supports `0` to `60`, but the extension defaults to a safer maximum of `25`.

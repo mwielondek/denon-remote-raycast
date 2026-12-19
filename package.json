@@ -52,7 +52,7 @@
         {
           "name": "level",
           "type": "text",
-          "placeholder": "0-25 by default",
+          "placeholder": "Level (default limit 25)",
           "required": true
         }
       ]
@@ -152,8 +152,8 @@
     },
     {
       "name": "maxSetVolume",
-      "title": "Maximum Set Volume",
-      "description": "Safety cap for the Set Volume command. Supported Denon CEOL receivers use 0-60.",
+      "title": "Maximum Volume",
+      "description": "Limit for Set Volume and Volume Up. Volume Down always works. Supported Denon CEOL receivers use 0-60.",
       "type": "textfield",
       "required": false,
       "default": "25"

@@ -1,5 +1,5 @@
 import { showToast, Toast } from "@raycast/api";
-import { sendCommand } from "./denon";
+import { sendControl } from "./control";
 import { DenonCommand } from "./format";
 import { getControlPreferences } from "./preferences";
 
@@ -9,7 +9,7 @@ export async function runNoViewCommand(
 ): Promise<void> {
   try {
     const preferences = await getControlPreferences();
-    await sendCommand(preferences, command);
+    await sendControl(preferences, command);
     await showToast({ style: Toast.Style.Success, title: successTitle });
   } catch (error) {
     await showToast({

@@ -54,6 +54,6 @@ describe("parseControlPreferences", () => {
   it("rejects invalid maximum volume values", () => {
     expect(() =>
       parseControlPreferences({ host: "192.168.1.32", maxSetVolume: "61" }),
-    ).toThrow("Maximum Set Volume must be between 0 and 60");
+    ).toThrow("Maximum Volume must be between 0 and 60");
   });
 });

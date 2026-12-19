@@ -8,7 +8,8 @@ import {
   Toast,
 } from "@raycast/api";
 import { useCallback, useEffect, useState } from "react";
-import { queryStatus, sendCommand } from "./lib/denon";
+import { queryStatus } from "./lib/denon";
+import { sendControl } from "./lib/control";
 import { DENON_COMMANDS, DenonInput, DenonStatus } from "./lib/format";
 import { getFavoriteInputs } from "./lib/input-favorites";
 import {
@@ -84,7 +85,7 @@ export default function Command() {
       try {
         setLoading(true);
         setError(null);
-        await sendCommand(await getControlPreferences(), action.command);
+        await sendControl(await getControlPreferences(), action.command);
         await showToast({
           style: Toast.Style.Success,
           title: action.successTitle,
