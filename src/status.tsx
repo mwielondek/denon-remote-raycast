@@ -78,13 +78,13 @@ export default function Command() {
         <Action
           title="Volume up"
           icon={Icon.Plus}
-          shortcut={{ modifiers: ["cmd"], key: "arrowUp" }}
+          shortcut={{ modifiers: ["cmd"], key: "=" }}
           onAction={() => run(commands.volumeUp)}
         />
         <Action
           title="Volume Down"
           icon={Icon.Minus}
-          shortcut={{ modifiers: ["cmd"], key: "arrowDown" }}
+          shortcut={{ modifiers: ["cmd"], key: "-" }}
           onAction={() => run(commands.volumeDown)}
         />
       </ActionPanel.Section>
@@ -131,7 +131,7 @@ export default function Command() {
         />
       )}
       {status && (
-        <List.Section title="Denon CEOL" subtitle="⌘↑ louder · ⌘↓ quieter">
+        <List.Section title="Denon CEOL" subtitle="⌘= louder · ⌘− quieter">
           <List.Item
             title="Volume"
             icon={Icon.SpeakerHigh}
