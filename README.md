@@ -42,9 +42,15 @@ If you do not know the receiver IP address, run the Discover command first. It c
 - Mute off
 - Set Input
 - Set Sleep Timer
-- Status
+- Remote (search for Status)
 - Discover
 - Menu Bar
+
+## Remote
+
+Open Remote to see the current input, volume, mute and power. Press Return on a row to use it. Use ⌘↑ and ⌘↓ for volume steps, ⌘R to refresh and ⌘K for actions. Favorite inputs appear below the controls. Sleep Timer shows the allowed duration range, not a reading from the receiver.
+
+Volume Up reads the receiver before sending a capped level. Wait for the refresh before pressing again. The extension retries a refused connection once before sending an action. If a command times out after sending, refresh before trying again.
 
 ## Input Switching
 
@@ -66,7 +72,7 @@ If discovery does not find your receiver, enter the IP address manually in Rayca
 
 ## Menu Bar
 
-The Menu Bar command shows receiver status and quick actions for power, volume, mute, favorited input switching, sleep timer, and refresh. Input descriptions are intentionally hidden in the menu bar to keep the menu compact. It uses short network requests only when opened or when an action runs.
+The Menu Bar command shows receiver status and quick actions for power, volume, mute, favorited input switching, sleep timer, and refresh. Input descriptions are intentionally hidden in the menu bar to keep the menu compact. It reads status at launch, after actions and on Refresh. Use Refresh after changing the receiver elsewhere.
 
 ## Privacy
 

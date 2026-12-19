@@ -4,10 +4,10 @@
 
 Run `npm ci`, `npm test`, `npm run lint` and `npm run build` before starting `npm run dev`. Keep the development process running during capture.
 
-- Confirm Discover finds the receiver and Status refreshes the current readings.
+- Confirm Discover finds the receiver and Remote refreshes the current readings.
 - Check Set Input favorites in the menu bar after Refresh.
 - Verify that Set Sleep Timer rejects 121 and lets you correct it. Test a valid timer and cancel it with `off`.
-- Check volume at a comfortable listening level. The safety cap applies only to Set Volume. Verify power and standby when playback can be interrupted.
+- Check volume at a comfortable listening level. The safety cap applies to Set Volume and Volume Up. Verify power and standby when playback can be interrupted.
 
 ## Capture Store screenshots
 
@@ -16,6 +16,6 @@ Run `npm ci`, `npm test`, `npm run lint` and `npm run build` before starting `np
 3. Open a development command, press the hotkey and enable **Save to Metadata**. Raycast hides development indicators.
 4. Review the PNGs in the top-level `metadata/` folder. Each should be 2000 × 1250 pixels. Keep three to six images.
 
-Start with **Set Input** showing starred favorites, **Status** with live readings and **Set Sleep Timer** opened from the menu bar. Capture the timer form before submitting. Skip Discover if it exposes a private address or device name.
+Start with **Set Input** showing starred favorites, **Remote** with live readings and **Set Sleep Timer** opened from the menu bar. Capture the timer form before submitting. Skip Discover if it exposes a private address or device name.
 
 See [Raycast’s Store guide](https://developers.raycast.com/basics/prepare-an-extension-for-store#adding-screenshots).

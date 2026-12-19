@@ -25,6 +25,10 @@ function getErrorMessage(caught: unknown): string {
 }
 
 export default function Command() {
+  return <InputPicker />;
+}
+
+export function InputPicker({ onChange }: { onChange?: () => Promise<void> }) {
   const [favoriteInputs, setFavoriteInputState] = useState<DenonInput[]>([]);
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(true);
 
@@ -52,6 +56,7 @@ export default function Command() {
         await getControlPreferences(),
         formatInputCommand(input.value),
       );
+      await onChange?.();
       await showToast({
         style: Toast.Style.Success,
         title: `Input switch to ${input.label} sent`,
@@ -71,6 +76,7 @@ export default function Command() {
     try {
       await setFavoriteInputs(nextFavorites);
       setFavoriteInputState(nextFavorites);
+      await onChange?.();
       await showToast({
         style: Toast.Style.Success,
         title: nextFavorites.includes(input)

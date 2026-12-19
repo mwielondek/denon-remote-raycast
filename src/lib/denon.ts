@@ -35,11 +35,12 @@ export async function sendCommand(
 export async function queryStatus(
   endpoint: DenonEndpoint,
 ): Promise<DenonStatus> {
-  const [power, volume, mute] = await queryStatusResponses(endpoint);
+  const [power, volume, mute, input] = await queryStatusResponses(endpoint);
   return {
     power: parsePowerStatus(power),
     volume: parseVolumeStatus(volume),
     muted: parseMuteStatus(mute),
+    input: input.slice(2).trim().toUpperCase(),
   };
 }
 
@@ -59,6 +60,7 @@ function sendStatusQueryCommands(endpoint: DenonEndpoint): Promise<string[]> {
     DENON_COMMANDS.queryPower,
     DENON_COMMANDS.queryVolume,
     DENON_COMMANDS.queryMute,
+    DENON_COMMANDS.queryInput,
   ]);
 }
 
@@ -85,6 +87,8 @@ function responseMatchesCommand(response: string, command: DenonCommand) {
       return parsePowerStatus(response) !== "unknown";
     case DENON_COMMANDS.queryVolume:
       return parseVolumeStatus(response) !== null;
+    case DENON_COMMANDS.queryInput:
+      return /^SI[^?\s]/i.test(response.trim());
     case DENON_COMMANDS.queryMute:
       return parseMuteStatus(response) !== null;
     default:

@@ -95,9 +95,10 @@
     },
     {
       "name": "status",
-      "title": "Status",
+      "title": "Remote",
+      "keywords": ["status", "receiver", "controls"],
       "subtitle": "Denon CEOL",
-      "description": "Show power, volume, and mute status for a supported Denon CEOL receiver.",
+      "description": "Check status, switch inputs, adjust volume, mute, set a sleep timer, or control power.",
       "mode": "view"
     },
     {

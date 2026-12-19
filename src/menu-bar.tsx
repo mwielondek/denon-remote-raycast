@@ -7,11 +7,11 @@ import {
   showToast,
   Toast,
 } from "@raycast/api";
-import { useCallback, useEffect, useState } from "react";
-import { queryStatus } from "./lib/denon";
-import { sendControl } from "./lib/control";
-import { DENON_COMMANDS, DenonInput, DenonStatus } from "./lib/format";
-import { getFavoriteInputs } from "./lib/input-favorites";
+import { useCallback } from "react";
+import { useReceiver } from "./lib/use-receiver";
+
+import { DENON_COMMANDS, inputLabel } from "./lib/format";
+
 import {
   MENU_BAR_FAVORITE_INPUTS_SECTION_TITLE,
   MENU_BAR_CONTROL_ACTIONS,
@@ -19,7 +19,6 @@ import {
   getMenuBarInputActions,
 } from "./lib/menu-bar-actions";
 import { getMenuBarStatusPresentation } from "./lib/menu-bar-status";
-import { getControlPreferences } from "./lib/preferences";
 
 function getErrorMessage(caught: unknown): string {
   return caught instanceof Error ? caught.message : "Unknown error";
@@ -45,65 +44,7 @@ function getActionIcon(action: MenuBarCommandAction): Icon {
 }
 
 export default function Command() {
-  const [status, setStatus] = useState<DenonStatus | null>(null);
-  const [favoriteInputs, setFavoriteInputs] = useState<DenonInput[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const loadStatus = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      setStatus(await queryStatus(await getControlPreferences()));
-    } catch (caught) {
-      const message = getErrorMessage(caught);
-      setError(message);
-      await showToast({
-        style: Toast.Style.Failure,
-        title: "Could not read Denon status",
-        message,
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const loadFavoriteInputs = useCallback(async () => {
-    try {
-      setFavoriteInputs(await getFavoriteInputs());
-    } catch (caught) {
-      await showToast({
-        style: Toast.Style.Failure,
-        title: "Could not load input favorites",
-        message: getErrorMessage(caught),
-      });
-    }
-  }, []);
-
-  const runCommand = useCallback(
-    async (action: MenuBarCommandAction) => {
-      try {
-        setLoading(true);
-        setError(null);
-        await sendControl(await getControlPreferences(), action.command);
-        await showToast({
-          style: Toast.Style.Success,
-          title: action.successTitle,
-        });
-        await loadStatus();
-      } catch (caught) {
-        const message = getErrorMessage(caught);
-        setError(message);
-        await showToast({
-          style: Toast.Style.Failure,
-          title: `Could not run ${action.title}`,
-          message,
-        });
-        setLoading(false);
-      }
-    },
-    [loadStatus],
-  );
+  const { status, favorites, loading, error, refresh, run } = useReceiver();
 
   const openSleepTimerCommand = useCallback(async () => {
     try {
@@ -120,29 +61,25 @@ export default function Command() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadStatus();
-    void loadFavoriteInputs();
-  }, [loadFavoriteInputs, loadStatus]);
-
-  const refreshMenuBar = useCallback(async () => {
-    await Promise.all([loadStatus(), loadFavoriteInputs()]);
-  }, [loadFavoriteInputs, loadStatus]);
-
   const presentation = getMenuBarStatusPresentation(status, error);
-  const menuBarInputActions = getMenuBarInputActions(favoriteInputs);
+  const menuBarInputActions = getMenuBarInputActions(favorites);
 
   return (
     <MenuBarExtra
       icon={{
-        source: Icon.Speaker,
+        source: status?.muted ? Icon.SpeakerOff : Icon.Speaker,
         tintColor: presentation.iconTintColor,
       }}
       isLoading={loading}
       title={presentation.title}
       tooltip={presentation.tooltip}
     >
-      <MenuBarExtra.Section title="Status">
+      <MenuBarExtra.Section title="Receiver">
+        <MenuBarExtra.Item
+          icon={Icon.Switch}
+          title="Input"
+          subtitle={inputLabel(status?.input)}
+        />
         <MenuBarExtra.Item
           icon={Icon.Power}
           title="Power"
@@ -168,12 +105,20 @@ export default function Command() {
       </MenuBarExtra.Section>
 
       <MenuBarExtra.Section title="Controls">
-        {MENU_BAR_CONTROL_ACTIONS.map((action) => (
+        {MENU_BAR_CONTROL_ACTIONS.filter(({ command }) => {
+          if (!status) return true;
+          if (command === DENON_COMMANDS.powerOn) return status.power !== "on";
+          if (command === DENON_COMMANDS.standby)
+            return status.power !== "standby";
+          if (command === DENON_COMMANDS.muteOn) return !status.muted;
+          if (command === DENON_COMMANDS.muteOff) return status.muted;
+          return true;
+        }).map((action) => (
           <MenuBarExtra.Item
             key={action.command}
             icon={getActionIcon(action)}
             title={action.title}
-            onAction={() => void runCommand(action)}
+            onAction={() => void run(action.command)}
           />
         ))}
         <MenuBarExtra.Item
@@ -190,7 +135,7 @@ export default function Command() {
               key={action.command}
               icon={getActionIcon(action)}
               title={action.title}
-              onAction={() => void runCommand(action)}
+              onAction={() => void run(action.command)}
             />
           ))}
         </MenuBarExtra.Section>
@@ -200,7 +145,7 @@ export default function Command() {
         <MenuBarExtra.Item
           icon={Icon.ArrowClockwise}
           title="Refresh"
-          onAction={() => void refreshMenuBar()}
+          onAction={() => void refresh()}
         />
       </MenuBarExtra.Section>
     </MenuBarExtra>

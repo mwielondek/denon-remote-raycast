@@ -243,7 +243,9 @@ describe("queryStatus", () => {
 
       if (data === "MU?\r") {
         socket.write("MUOFF\r");
-        socket.end();
+      }
+      if (data === "SI?\r") {
+        socket.end("SI?\rSIAUXD\r");
       }
     });
 
@@ -253,6 +255,7 @@ describe("queryStatus", () => {
       power: "on",
       volume: 9,
       muted: false,
+      input: "AUXD",
     });
   });
 
@@ -281,7 +284,9 @@ describe("queryStatus", () => {
 
         if (data === "MU?\r") {
           socket.write("MUOFF\r");
-          socket.end();
+        }
+        if (data === "SI?\r") {
+          socket.end("SI?\rSIAUXD\r");
         }
       });
     });
@@ -292,6 +297,7 @@ describe("queryStatus", () => {
       power: "on",
       volume: 9,
       muted: false,
+      input: "AUXD",
     });
     expect(connectionCount).toBe(2);
   });

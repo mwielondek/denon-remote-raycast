@@ -1,77 +1,237 @@
 import {
   Action,
   ActionPanel,
-  Detail,
+  Color,
+  Form,
   Icon,
-  showToast,
-  Toast,
+  List,
+  openExtensionPreferences,
+  useNavigation,
+  Keyboard,
 } from "@raycast/api";
-import { useCallback, useEffect, useState } from "react";
-import { queryStatus } from "./lib/denon";
-import { DenonStatus } from "./lib/format";
-import { getControlPreferences } from "./lib/preferences";
+import { useState } from "react";
+import {
+  DENON_COMMANDS as commands,
+  formatSetVolumeCommand,
+  inputLabel,
+  parseSetVolumeInput,
+} from "./lib/format";
+import { getMenuBarInputActions } from "./lib/menu-bar-actions";
+import { useReceiver } from "./lib/use-receiver";
+import { InputPicker } from "./set-input";
+import { SleepTimerForm } from "./set-sleep-timer";
 
-function renderStatus(
-  status: DenonStatus | null,
-  error: string | null,
-): string {
-  if (error) {
-    return `# Denon CEOL Status\n\nCould not read status.\n\n${error}`;
-  }
+type Receiver = ReturnType<typeof useReceiver>;
 
-  if (!status) {
-    return "# Denon CEOL Status\n\nLoading...";
-  }
-
-  return [
-    "# Denon CEOL Status",
-    `**Power**  ·  ${status.power}`,
-    `**Volume**  ·  ${status.volume ?? "unknown"}`,
-    `**Mute**  ·  ${status.muted === null ? "unknown" : status.muted ? "on" : "off"}`,
-  ].join("\n\n");
-}
-
-export default function Command() {
-  const [status, setStatus] = useState<DenonStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const loadStatus = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      setStatus(await queryStatus(await getControlPreferences()));
-    } catch (caught) {
-      const message =
-        caught instanceof Error ? caught.message : "Unknown error";
-      setError(message);
-      await showToast({
-        style: Toast.Style.Failure,
-        title: "Could not read Denon status",
-        message,
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadStatus();
-  }, [loadStatus]);
-
+function VolumeForm({ receiver }: { receiver: Receiver }) {
+  const { pop } = useNavigation();
+  const [error, setError] = useState<string>();
+  const limit = receiver.limit ?? 25;
   return (
-    <Detail
-      isLoading={loading}
-      markdown={renderStatus(status, error)}
+    <Form
+      navigationTitle="Set Volume"
       actions={
         <ActionPanel>
-          <Action
-            title="Refresh Status"
-            icon={Icon.ArrowClockwise}
-            onAction={() => void loadStatus()}
+          <Action.SubmitForm
+            title="Set Volume"
+            icon={Icon.SpeakerHigh}
+            onSubmit={async ({ level }: { level: string }) => {
+              try {
+                const command = formatSetVolumeCommand(
+                  parseSetVolumeInput(level),
+                  limit,
+                );
+                pop();
+                await receiver.run(command);
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "Invalid volume");
+              }
+            }}
           />
         </ActionPanel>
       }
-    />
+    >
+      <Form.TextField
+        id="level"
+        title="Volume"
+        defaultValue={String(receiver.status?.volume ?? "")}
+        info={`Choose a whole number from 0 to ${limit}.`}
+        error={error}
+        onChange={() => setError(undefined)}
+      />
+    </Form>
+  );
+}
+
+export default function Command() {
+  const receiver = useReceiver();
+  const { status, favorites, loading, error, limit, refresh, run } = receiver;
+  const on = status?.power === "on";
+  const muted = status?.muted;
+  const inputs = getMenuBarInputActions(favorites);
+  const panel = (primary: React.ReactNode) => (
+    <ActionPanel>
+      {primary}
+      <ActionPanel.Section title="Volume">
+        <Action
+          title="Volume up"
+          icon={Icon.Plus}
+          shortcut={{ modifiers: ["cmd"], key: "arrowUp" }}
+          onAction={() => run(commands.volumeUp)}
+        />
+        <Action
+          title="Volume Down"
+          icon={Icon.Minus}
+          shortcut={{ modifiers: ["cmd"], key: "arrowDown" }}
+          onAction={() => run(commands.volumeDown)}
+        />
+      </ActionPanel.Section>
+      <ActionPanel.Section>
+        <Action
+          title="Refresh Status"
+          icon={Icon.ArrowClockwise}
+          shortcut={Keyboard.Shortcut.Common.Refresh}
+          onAction={refresh}
+        />
+        <Action
+          title="Open Extension Preferences"
+          icon={Icon.Gear}
+          onAction={openExtensionPreferences}
+        />
+      </ActionPanel.Section>
+    </ActionPanel>
+  );
+
+  return (
+    <List
+      isLoading={loading}
+      searchBarPlaceholder="Search controls and favorite inputs"
+    >
+      {!status && !loading && (
+        <List.Item
+          title="Receiver unavailable"
+          icon={{ source: Icon.ExclamationMark, tintColor: Color.Orange }}
+          subtitle={error ?? undefined}
+          actions={
+            <ActionPanel>
+              <Action
+                title="Retry Connection"
+                icon={Icon.ArrowClockwise}
+                onAction={refresh}
+              />
+              <Action
+                title="Check Receiver Settings"
+                icon={Icon.Gear}
+                onAction={openExtensionPreferences}
+              />
+            </ActionPanel>
+          }
+        />
+      )}
+      {status && (
+        <List.Section title="Denon CEOL" subtitle={on ? "Power on" : "Standby"}>
+          <List.Item
+            title="Volume"
+            icon={Icon.SpeakerHigh}
+            subtitle={`Limit ${limit}`}
+            accessories={[
+              { tag: { value: String(status.volume), color: Color.Blue } },
+            ]}
+            actions={panel(
+              <Action.Push
+                title="Set Volume"
+                icon={Icon.SpeakerHigh}
+                target={<VolumeForm receiver={receiver} />}
+              />,
+            )}
+          />
+          <List.Item
+            title="Input"
+            icon={Icon.Switch}
+            accessories={[{ text: inputLabel(status.input) }]}
+            actions={panel(
+              <Action.Push
+                title="Choose Input"
+                icon={Icon.Switch}
+                target={<InputPicker onChange={refresh} />}
+              />,
+            )}
+          />
+          <List.Item
+            title="Mute"
+            icon={muted ? Icon.SpeakerOff : Icon.Speaker}
+            accessories={[
+              {
+                tag: {
+                  value: muted ? "Muted" : "Off",
+                  color: muted ? Color.Orange : Color.SecondaryText,
+                },
+              },
+            ]}
+            actions={panel(
+              <Action
+                title={muted ? "Unmute" : "Mute"}
+                icon={muted ? Icon.Speaker : Icon.SpeakerOff}
+                onAction={() => run(muted ? commands.muteOff : commands.muteOn)}
+              />,
+            )}
+          />
+          <List.Item
+            title="Sleep Timer"
+            icon={Icon.Clock}
+            accessories={[{ text: "Off or 1–120 min" }]}
+            actions={panel(
+              <Action.Push
+                title="Set Sleep Timer"
+                icon={Icon.Clock}
+                target={<SleepTimerForm />}
+              />,
+            )}
+          />
+          <List.Item
+            title="Power"
+            icon={Icon.Power}
+            accessories={[
+              {
+                tag: {
+                  value: on ? "On" : "Standby",
+                  color: on ? Color.Green : Color.SecondaryText,
+                },
+              },
+            ]}
+            actions={panel(
+              <Action
+                title={on ? "Enter Standby" : "Power on"}
+                icon={on ? Icon.Moon : Icon.Power}
+                onAction={() => run(on ? commands.standby : commands.powerOn)}
+              />,
+            )}
+          />
+        </List.Section>
+      )}
+      {status && inputs.length > 0 && (
+        <List.Section title="Favorite Inputs">
+          {inputs.map((input) => (
+            <List.Item
+              key={input.command}
+              title={input.title}
+              icon={Icon.Star}
+              accessories={
+                input.command === "SI" + status.input
+                  ? [{ tag: "Current" }]
+                  : []
+              }
+              actions={panel(
+                <Action
+                  title="Switch Input"
+                  icon={Icon.Switch}
+                  onAction={() => run(input.command)}
+                />,
+              )}
+            />
+          ))}
+        </List.Section>
+      )}
+    </List>
   );
 }

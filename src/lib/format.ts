@@ -4,6 +4,7 @@ export interface DenonStatus {
   power: PowerStatus;
   volume: number | null;
   muted: boolean | null;
+  input?: string;
 }
 
 export const DENON_INPUT_OPTIONS = [
@@ -83,6 +84,7 @@ export const DENON_COMMANDS = {
   queryPower: "PW?",
   queryVolume: "MV?",
   queryMute: "MU?",
+  queryInput: "SI?",
 } as const;
 
 export type DenonCommand =
@@ -198,4 +200,13 @@ export function parseMuteStatus(response: string): boolean | null {
   }
 
   return null;
+}
+
+export function inputLabel(input?: string): string {
+  if (input === "USB/IPOD") return "USB / iPod";
+  return (
+    DENON_INPUT_OPTIONS.find((option) => option.value === input)?.label ??
+    input ??
+    "Unknown"
+  );
 }

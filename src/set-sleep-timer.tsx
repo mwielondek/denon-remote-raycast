@@ -39,7 +39,10 @@ function findSleepTimerLabel(value: DenonSleepTimerValue): string {
 }
 
 export default function Command(props: LaunchProps<{ arguments: Arguments }>) {
-  const inlineMinutes = props.arguments?.minutes;
+  return <SleepTimerForm inlineMinutes={props.arguments?.minutes} />;
+}
+
+export function SleepTimerForm({ inlineMinutes }: { inlineMinutes?: string }) {
   const [sending, setSending] = useState(inlineMinutes !== undefined);
   const [minutesError, setMinutesError] = useState<string | undefined>();
 
