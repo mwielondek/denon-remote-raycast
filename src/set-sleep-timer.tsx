@@ -39,20 +39,20 @@ function findSleepTimerLabel(value: DenonSleepTimerValue): string {
 }
 
 export default function Command(props: LaunchProps<{ arguments: Arguments }>) {
-  return <SleepTimerForm {...props} />;
-}
-
-export function SleepTimerForm(props: LaunchProps<{ arguments: Arguments }>) {
+  const inlineMinutes = props.arguments?.minutes;
+  const [sending, setSending] = useState(inlineMinutes !== undefined);
   const [minutesError, setMinutesError] = useState<string | undefined>();
 
   const setSleepTimer = useCallback(
     async (rawMinutes: string, options?: { closeAfterSuccess?: boolean }) => {
+      setSending(true);
       let minutes: DenonSleepTimerValue;
 
       try {
         minutes = parseSleepTimerInput(rawMinutes);
       } catch (caught) {
         const message = getErrorMessage(caught);
+        setSending(false);
         setMinutesError(message);
         await showToast({
           style: Toast.Style.Failure,
@@ -83,39 +83,40 @@ export function SleepTimerForm(props: LaunchProps<{ arguments: Arguments }>) {
           title: "Could not set sleep timer",
           message: getErrorMessage(caught),
         });
+      } finally {
+        setSending(false);
       }
     },
     [],
   );
 
   useEffect(() => {
-    const inlineMinutes = props.arguments?.minutes;
     if (inlineMinutes === undefined) {
       return;
     }
 
     void setSleepTimer(inlineMinutes, { closeAfterSuccess: true });
-  }, [props.arguments?.minutes, setSleepTimer]);
-
-  if (props.arguments?.minutes !== undefined) {
-    return null;
-  }
+  }, [inlineMinutes, setSleepTimer]);
 
   return (
     <Form
+      isLoading={sending}
       actions={
-        <ActionPanel>
-          <Action.SubmitForm
-            icon={Icon.Clock}
-            title="Set Sleep Timer"
-            onSubmit={(values: Values) => void setSleepTimer(values.minutes)}
-          />
-        </ActionPanel>
+        !sending ? (
+          <ActionPanel>
+            <Action.SubmitForm
+              icon={Icon.Clock}
+              title="Set Sleep Timer"
+              onSubmit={(values: Values) => void setSleepTimer(values.minutes)}
+            />
+          </ActionPanel>
+        ) : undefined
       }
     >
       <Form.TextField
         id="minutes"
         title="Duration"
+        defaultValue={inlineMinutes}
         placeholder="off or 1-120 minutes"
         error={minutesError}
         onChange={() => setMinutesError(undefined)}
