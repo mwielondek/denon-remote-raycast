@@ -25,11 +25,10 @@ function renderStatus(
 
   return [
     "# Denon CEOL Status",
-    "",
-    `Power: ${status.power}`,
-    `Volume: ${status.volume ?? "unknown"}`,
-    `Mute: ${status.muted === null ? "unknown" : status.muted ? "on" : "off"}`,
-  ].join("\n");
+    `**Power**  ·  ${status.power}`,
+    `**Volume**  ·  ${status.volume ?? "unknown"}`,
+    `**Mute**  ·  ${status.muted === null ? "unknown" : status.muted ? "on" : "off"}`,
+  ].join("\n\n");
 }
 
 export default function Command() {
