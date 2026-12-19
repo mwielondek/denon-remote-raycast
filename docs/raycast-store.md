@@ -1,30 +1,21 @@
-# Raycast Store Preparation
+# Raycast Store preparation
 
-## Screenshots
+## Check the local build
 
-Store screenshots should be saved in a top-level `metadata/` directory before publishing.
+Run `npm ci`, `npm test`, `npm run lint` and `npm run build` before starting `npm run dev`. Keep the development process running during capture.
 
-Recommended files:
+- Confirm Discover finds the receiver and Status refreshes the current readings.
+- Check Set Input favorites in the menu bar after Refresh.
+- Verify that Set Sleep Timer rejects 121 and lets you correct it. Test a valid timer and cancel it with `off`.
+- Check volume at a comfortable listening level. The safety cap applies only to Set Volume. Verify power and standby when playback can be interrupted.
 
-- `metadata/status.png`
-- `metadata/discover.png`
-- `metadata/menu-bar.png`
-- `metadata/set-input.png`
-- `metadata/set-sleep-timer.png`
+## Capture Store screenshots
 
-Raycast screenshot requirements and recommendations:
+1. Search Raycast for **Capture Window** and assign an unused hotkey.
+2. Choose a single high-contrast wallpaper in Capture Window settings.
+3. Open a development command, press the hotkey and enable **Save to Metadata**. Raycast hides development indicators.
+4. Review the PNGs in the top-level `metadata/` folder. Each should be 2000 × 1250 pixels. Keep three to six images.
 
-- PNG format.
-- 2000 x 1250 pixels.
-- Landscape, 16:10 aspect ratio.
-- Maximum six screenshots.
-- At least three screenshots recommended.
-- Use one consistent desktop background.
-- Avoid sensitive data such as private IP addresses if you do not want them public.
-- Capture the extension in Raycast development mode with Raycast Window Capture and enable Save to Metadata.
+Start with **Set Input** showing starred favorites, **Status** with live readings and **Set Sleep Timer** opened from the menu bar. Capture the timer form before submitting. Skip Discover if it exposes a private address or device name.
 
-Suggested first three screenshots:
-
-- Status, because it proves the receiver connection and status UI.
-- Discover, because setup depends on finding or copying the receiver host.
-- Menu Bar, because it shows the compact daily-control surface.
+See [Raycast’s Store guide](https://developers.raycast.com/basics/prepare-an-extension-for-store#adding-screenshots).
