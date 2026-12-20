@@ -14,6 +14,7 @@ const { open, launch, toast } = vi.hoisted(() => ({
   toast: vi.fn(),
 }));
 beforeEach(() => vi.clearAllMocks());
+vi.mock("@raycast/utils", () => ({ showFailureToast: toast }));
 vi.mock("@raycast/api", () => ({
   Action: "action",
   ActionPanel: "panel",
@@ -77,8 +78,9 @@ it("points to manual entry when Discover cannot launch", async () => {
   launch.mockRejectedValueOnce(new Error("Disabled"));
   await setupActions()[0].props.onAction();
   expect(toast).toHaveBeenCalledWith(
+    expect.any(Error),
     expect.objectContaining({
-      style: "failure",
+      title: "Could not open Discover",
       message: expect.stringContaining("Enter Host Manually"),
     }),
   );

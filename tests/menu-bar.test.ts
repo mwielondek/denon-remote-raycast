@@ -10,6 +10,7 @@ const { run, refresh, launch, hud, receiver } = vi.hoisted(() => ({
   receiver: { power: "on", muted: false, volume: 12 },
 }));
 
+vi.mock("@raycast/utils", () => ({ showFailureToast: vi.fn() }));
 vi.mock("@raycast/api", () => ({
   Color: {},
   getPreferenceValues: () => ({ host: "denon.local" }),

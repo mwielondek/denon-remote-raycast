@@ -2,20 +2,22 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { VolumeForm } from "../src/status";
 import { useReceiver } from "../src/lib/use-receiver";
 
-const { pop, send, read, toast } = vi.hoisted(() => ({
+const { pop, send, read, toast, hud } = vi.hoisted(() => ({
   pop: vi.fn(),
   send: vi.fn(),
   read: vi.fn(),
   toast: vi.fn(),
+  hud: vi.fn(),
 }));
 
+vi.mock("@raycast/utils", () => ({ showFailureToast: toast }));
 vi.mock("@raycast/api", () => ({
   Action: { SubmitForm: "submit" },
   ActionPanel: "panel",
   Form: Object.assign(() => null, { TextField: "field" }),
   Icon: {},
   useNavigation: () => ({ pop }),
-  showToast: toast,
+  showHUD: hud,
   Toast: { Style: { Failure: "failure" } },
 }));
 vi.mock("react", async (importOriginal) => ({
@@ -35,7 +37,10 @@ vi.mock("../src/lib/control", () => ({
   sendControl: send,
   readControlStatus: read,
 }));
-vi.mock("../src/lib/menu-refresh", () => ({ refreshMenu: vi.fn() }));
+vi.mock("../src/lib/menu-refresh", () => ({
+  refreshMenu: vi.fn(),
+  loadMenuStatus: () => null,
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -67,4 +72,11 @@ it("does not encourage resending a write if only the status refresh fails", asyn
 it("shows the configured volume cap in the empty field", () => {
   const form = VolumeForm({ receiver: { ...useReceiver(), limit: 18 } });
   expect(form.props.children.props.placeholder).toBe("0–18");
+});
+
+it("reports a menu bar write failure through the HUD only", async () => {
+  send.mockRejectedValueOnce(new Error("Disconnected"));
+  await useReceiver({ menu: true }).run("MV14");
+  expect(hud).toHaveBeenCalledWith("Could not run command: Disconnected");
+  expect(toast).not.toHaveBeenCalled();
 });
