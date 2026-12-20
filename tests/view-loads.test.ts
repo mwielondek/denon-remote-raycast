@@ -3,15 +3,13 @@ import Discover from "../src/discover";
 import { InputPicker } from "../src/set-input";
 import { useSleepTimer } from "../src/lib/use-sleep-timer";
 
-const { promise, failure, read, remove } = vi.hoisted(() => ({
+const { promise, read, remove } = vi.hoisted(() => ({
   promise: vi.fn(),
-  failure: vi.fn(),
   read: vi.fn(),
   remove: vi.fn(),
 }));
 vi.mock("@raycast/utils", () => ({
   usePromise: promise,
-  showFailureToast: failure,
 }));
 vi.mock("@raycast/api", () => ({
   List: Object.assign(() => null, {
@@ -40,18 +38,19 @@ vi.mock("../src/lib/menu-refresh", () => ({ refreshMenu: vi.fn() }));
 
 beforeEach(() => vi.clearAllMocks());
 
-it("prevents overlapping discovery refreshes and shows a retryable failure", async () => {
+it("prevents overlapping discovery refreshes and preserves Raycast's Retry action", () => {
   const revalidate = vi.fn();
   promise.mockReturnValueOnce({ isLoading: true, revalidate });
   const busy = Discover();
   busy.props.actions.props.children[0].props.onAction();
   expect(revalidate).not.toHaveBeenCalled();
   expect(busy.props.children[0].props.title).toBe("Looking for receivers…");
-  const error = new Error("Offline");
-  await promise.mock.calls[0][2].onError(error);
-  expect(failure).toHaveBeenCalledWith(error, {
+  const options = promise.mock.calls[0][2];
+  expect(options.onError).toBeUndefined();
+  expect(options.failureToastOptions).toEqual({
     title: "Could not discover Denon devices",
   });
+  const error = new Error("Offline");
   promise.mockReturnValueOnce({ error, isLoading: false, revalidate });
   const failed = Discover();
   expect(failed.props.children[1].props.description).toBe("Offline");
