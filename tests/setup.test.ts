@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import Remote from "../src/status";
 import SetInput from "../src/set-input";
 import SetSleepTimer from "../src/set-sleep-timer";
@@ -8,8 +8,20 @@ import VolumeUp from "../src/volume-up";
 import SetVolume from "../src/set-volume";
 import { ReceiverSetup } from "../src/lib/setup";
 
-const open = vi.hoisted(() => vi.fn());
+const { open, launch, toast } = vi.hoisted(() => ({
+  open: vi.fn(),
+  launch: vi.fn(),
+  toast: vi.fn(),
+}));
+beforeEach(() => vi.clearAllMocks());
 vi.mock("@raycast/api", () => ({
+  Action: "action",
+  ActionPanel: "panel",
+  List: Object.assign(() => null, { EmptyView: "empty" }),
+  LaunchType: { UserInitiated: "user" },
+  launchCommand: launch,
+  showToast: toast,
+  Toast: { Style: { Failure: "failure" } },
   Cache: class {},
   Icon: {},
   Keyboard: {},
@@ -41,4 +53,34 @@ it("opens preferences for shortcuts without a host", async () => {
     typeof SetVolume
   >[0]);
   expect(open).toHaveBeenCalledTimes(3);
+});
+
+function setupActions() {
+  return ReceiverSetup().props.children.props.actions.props.children;
+}
+
+it("offers discovery first and manual preferences second without launching on render", async () => {
+  const [primary, secondary] = setupActions();
+  expect(launch).not.toHaveBeenCalled();
+  expect(open).not.toHaveBeenCalled();
+  expect(primary.props.title).toBe("Discover Receivers");
+  await primary.props.onAction();
+  expect(launch).toHaveBeenCalledWith({ name: "discover", type: "user" });
+  expect(open).not.toHaveBeenCalled();
+  expect(secondary.props.title).toBe("Enter Host Manually");
+  await secondary.props.onAction();
+  expect(open).toHaveBeenCalledOnce();
+  expect(launch).toHaveBeenCalledOnce();
+});
+
+it("points to manual entry when Discover cannot launch", async () => {
+  launch.mockRejectedValueOnce(new Error("Disabled"));
+  await setupActions()[0].props.onAction();
+  expect(toast).toHaveBeenCalledWith(
+    expect.objectContaining({
+      style: "failure",
+      message: expect.stringContaining("Enter Host Manually"),
+    }),
+  );
+  expect(open).not.toHaveBeenCalled();
 });
