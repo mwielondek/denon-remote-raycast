@@ -63,3 +63,8 @@ it("does not encourage resending a write if only the status refresh fails", asyn
   expect(pop).toHaveBeenCalledOnce();
   expect(toast).toHaveBeenCalledOnce();
 });
+
+it("shows the configured volume cap in the empty field", () => {
+  const form = VolumeForm({ receiver: { ...useReceiver(), limit: 18 } });
+  expect(form.props.children.props.placeholder).toBe("0–18");
+});

@@ -82,3 +82,10 @@ describe("Raycast manifest", () => {
     ]);
   });
 });
+
+it("gives each text preference a hint matching its default when present", () => {
+  for (const field of manifest.preferences) {
+    expect(field.placeholder).toBeTruthy();
+    if (field.default) expect(field.placeholder).toBe(field.default);
+  }
+});
