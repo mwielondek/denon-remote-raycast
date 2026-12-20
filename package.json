@@ -157,7 +157,9 @@
     "fix-lint": "ray lint --fix",
     "lint": "ray lint",
     "publish": "npx @raycast/api@latest publish",
-    "test": "vitest run"
+    "test": "vitest run",
+    "release:prepare": "node scripts/release.mjs prepare",
+    "release:preview": "node scripts/release.mjs preview"
   },
   "dependencies": {
     "@raycast/api": "^2.18.1",
