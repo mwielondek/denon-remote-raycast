@@ -2,10 +2,11 @@ import { Children, isValidElement, type ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import Command from "../src/menu-bar";
 
-const { run, refresh, launch, receiver } = vi.hoisted(() => ({
+const { run, refresh, launch, hud, receiver } = vi.hoisted(() => ({
   run: vi.fn(),
   refresh: vi.fn(),
   launch: vi.fn(),
+  hud: vi.fn(),
   receiver: { power: "on", muted: false, volume: 12 },
 }));
 
@@ -14,6 +15,7 @@ vi.mock("@raycast/api", () => ({
   Icon: {},
   MenuBarExtra: Object.assign(() => null, { Section: "section", Item: "item" }),
   launchCommand: launch,
+  showHUD: hud,
   LaunchType: { UserInitiated: "user" },
 }));
 vi.mock("react", async (importOriginal) => ({
@@ -77,4 +79,10 @@ it("wires each menu item to the intended command and displays the refreshed volu
   receiver.power = "standby";
   await controls().actions.get("Power on")!();
   expect(run).toHaveBeenLastCalledWith("PWON");
+});
+
+it("reports sleep timer launch errors with a HUD from the menu bar", async () => {
+  launch.mockRejectedValueOnce(new Error("Launch failed"));
+  await controls().actions.get("Sleep Timer")!();
+  expect(hud).toHaveBeenCalledWith("Could not open sleep timer: Launch failed");
 });
