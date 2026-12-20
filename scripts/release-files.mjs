@@ -63,7 +63,7 @@ export function stageStore(source, dest, paths) {
     ]);
   });
   edit("tsconfig.json", (config) => {
-    config.include = ["src"];
+    config.include = ["src", "raycast-env.d.ts"];
     config.compilerOptions.types = ["node"];
   });
 }

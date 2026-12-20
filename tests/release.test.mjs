@@ -42,7 +42,7 @@ it("removes test configuration and release scripts only in the staged copy", () 
       "publish",
     ]);
     expect(read(dest, "tsconfig.json")).toMatchObject({
-      include: ["src"],
+      include: ["src", "raycast-env.d.ts"],
       compilerOptions: { types: ["node"] },
     });
     expect(read(".", "package.json").scripts.test).toBe("vitest run");
