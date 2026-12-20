@@ -24,36 +24,15 @@ describe("Raycast manifest", () => {
     );
   });
 
-  it("requires the host preference for receiver control commands", () => {
-    const hostPreference = manifest.preferences.find(
-      (preference) => preference.name === "host",
+  it("uses a single optional Host field shared with Discover", () => {
+    expect(manifest.preferences.filter((pref) => pref.name === "host")).toEqual(
+      [expect.objectContaining({ required: false })],
     );
-
-    expect(hostPreference).toMatchObject({
-      name: "host",
-      required: true,
-      description: expect.stringContaining("Commands are blocked"),
-      placeholder: "Run Discover if you do not know this",
-    });
-  });
-
-  it("keeps discovery available before the host preference is set", () => {
-    const discoverCommand = manifest.commands.find(
+    const discover = manifest.commands.find(
       (command) => command.name === "discover",
     );
-
-    expect(discoverCommand).toMatchObject({
-      name: "discover",
-      mode: "view",
-      preferences: [
-        expect.objectContaining({
-          name: "host",
-          required: false,
-          description: expect.stringContaining("Leave this blank"),
-          placeholder: "Leave empty",
-        }),
-      ],
-    });
+    expect(discover).toMatchObject({ mode: "view" });
+    expect(discover).not.toHaveProperty("preferences");
   });
 
   it("exposes the Denon menu bar command", () => {

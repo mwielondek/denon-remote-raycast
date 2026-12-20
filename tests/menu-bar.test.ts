@@ -12,6 +12,7 @@ const { run, refresh, launch, hud, receiver } = vi.hoisted(() => ({
 
 vi.mock("@raycast/api", () => ({
   Color: {},
+  getPreferenceValues: () => ({ host: "denon.local" }),
   Icon: {},
   MenuBarExtra: Object.assign(() => null, { Section: "section", Item: "item" }),
   launchCommand: launch,
@@ -32,7 +33,8 @@ vi.mock("../src/lib/use-receiver", () => ({
 }));
 
 function controls() {
-  const menu = Command({} as Parameters<typeof Command>[0]);
+  const props = {} as Parameters<typeof Command>[0];
+  const menu = Command(props).type(props);
   const actions = new Map<string, () => Promise<void>>();
   function visit(node: ReactNode) {
     if (
