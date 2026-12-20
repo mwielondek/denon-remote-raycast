@@ -91,6 +91,55 @@ describe("discoverViaSsdp", () => {
     );
   });
 
+  it("bounds both the queue and simultaneous requests during a burst", async () => {
+    mockDgram((socket) => {
+      for (let i = 0; i < 100; i++)
+        socket.emit(
+          "message",
+          Buffer.from(ssdpResponse.replace(".xml", i + ".xml")),
+          { address: "192.168.1.32" },
+        );
+    });
+    let active = 0;
+    let peak = 0;
+    const fetchDescription = vi.fn(async () => {
+      peak = Math.max(peak, ++active);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      active--;
+      return new Response(descriptionXml);
+    });
+    vi.stubGlobal("fetch", fetchDescription);
+    const { discoverViaSsdp } = await import("../src/lib/discovery");
+    expect(await discoverViaSsdp(5)).toHaveLength(1);
+    expect(peak).toBe(4);
+    expect(fetchDescription).toHaveBeenCalledTimes(24);
+    expect(active).toBe(0);
+  });
+
+  it.each([false, true])(
+    "cancels oversized descriptions with declared length %s",
+    async (declared) => {
+      mockDgram((socket) =>
+        socket.emit("message", Buffer.from(ssdpResponse), {
+          address: "192.168.1.32",
+        }),
+      );
+      const cancel = vi.fn();
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(Buffer.from(descriptionXml));
+          controller.enqueue(Buffer.alloc(128 * 1024));
+        },
+        cancel,
+      });
+      const headers = declared ? { "content-length": "9999999" } : undefined;
+      vi.stubGlobal("fetch", async () => new Response(body, { headers }));
+      const { discoverViaSsdp } = await import("../src/lib/discovery");
+      expect(await discoverViaSsdp(5)).toEqual([]);
+      expect(cancel).toHaveBeenCalledOnce();
+    },
+  );
+
   it("waits for pending device-description fetches before returning", async () => {
     mockDgram((socket) => {
       setTimeout(
@@ -105,7 +154,7 @@ describe("discoverViaSsdp", () => {
       "fetch",
       vi.fn(async () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
-        return { ok: true, text: async () => descriptionXml };
+        return new Response(descriptionXml);
       }),
     );
 
@@ -137,7 +186,7 @@ describe("discoverDenonDevices", () => {
     mockBonjour("Denon AirPlay");
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ ok: true, text: async () => descriptionXml })),
+      vi.fn(async () => new Response(descriptionXml)),
     );
 
     const discovery = await import("../src/lib/discovery");
